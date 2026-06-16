@@ -4,7 +4,7 @@
 
 - 版本：v0.1
 - Feature 编号：002
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
 - 推荐分支：`feature/v0.1_async_parse_jobs`
@@ -67,10 +67,10 @@ create parse job
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 005 | `docs/task/v0_1/task_005_parser_registry.md` | 建立首版解析器注册机制 | 待创建 |
-| Task 006 | `docs/task/v0_1/task_006_parse_job_worker.md` | 实现 Worker 解析与产物登记 | 待创建 |
-| Task 007 | `docs/task/v0_1/task_007_parse_job_dispatch.md` | 实现任务创建、提交后投递和补偿 | 待创建 |
-| Task 008 | `docs/task/v0_1/task_008_parse_job_retry_idempotency.md` | 实现幂等保护和受控重试 | 待创建 |
+| Task 005 | `docs/task/v0_1/task_005_parser_registry.md` | 建立首版解析器注册机制 | done |
+| Task 006 | `docs/task/v0_1/task_006_parse_job_worker.md` | 实现 Worker 解析与产物登记 | done |
+| Task 007 | `docs/task/v0_1/task_007_parse_job_dispatch.md` | 实现任务创建、提交后投递和补偿 | done |
+| Task 008 | `docs/task/v0_1/task_008_parse_job_retry_idempotency.md` | 实现幂等保护和受控重试 | done |
 
 ## 9. 依赖关系
 
