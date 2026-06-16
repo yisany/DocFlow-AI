@@ -1,28 +1,242 @@
 <script setup lang="ts">
-const pipeline = [
-  { name: '上传完成', detail: '工程作业指导书.docx', state: 'done' },
-  { name: '结构解析', detail: '正在生成知识库 Markdown', state: 'active' },
-  { name: '知识入库', detail: '等待 RAGFlow 索引', state: 'pending' },
-]
+import { computed, onMounted, ref } from 'vue'
+
+import {
+  artifactDownloadUrl,
+  createParseJob,
+  DocFlowApiError,
+  fetchArtifactText,
+  getDocument,
+  getParseJob,
+  listArtifacts,
+  listDocuments,
+  retryParseJob,
+  uploadDocument,
+} from './api/client'
+import type { Artifact, DocumentDetail, DocumentListItem, ParseJob } from './api/types'
+import { useParseJobPolling } from './composables/useParseJobPolling'
+
+const documents = ref<DocumentListItem[]>([])
+const selectedDocument = ref<DocumentDetail | null>(null)
+const currentJob = ref<ParseJob | null>(null)
+const artifacts = ref<Artifact[]>([])
+const markdownPreview = ref('')
+const fileInput = ref<HTMLInputElement | null>(null)
+
+const isLoadingDocuments = ref(false)
+const isUploading = ref(false)
+const isDragActive = ref(false)
+const isLoadingArtifacts = ref(false)
+const uploadProgress = ref<number | null>(null)
+const errorMessage = ref('')
+const noticeMessage = ref('')
+
+const { isPolling, startPolling, stopPolling } = useParseJobPolling(
+  getParseJob,
+  handlePolledJob,
+  showError,
+)
+
+const markdownArtifact = computed(() =>
+  artifacts.value.find((artifact) => artifact.artifact_kind === 'markdown'),
+)
+const downloadableArtifacts = computed(() =>
+  artifacts.value.filter((artifact) => artifact.artifact_kind !== 'markdown'),
+)
+const selectedVersion = computed(() => selectedDocument.value?.latest_version ?? null)
+const canStartParse = computed(
+  () => selectedDocument.value !== null && currentJob.value?.status !== 'parsing' && !isPolling.value,
+)
+const canRetry = computed(() => currentJob.value?.status === 'failed')
+
+onMounted(() => {
+  void refreshDocuments()
+})
+
+async function refreshDocuments(selectId?: string) {
+  isLoadingDocuments.value = true
+  try {
+    const page = await listDocuments(1, 50)
+    documents.value = page.items
+    const nextId = selectId ?? selectedDocument.value?.id ?? page.items[0]?.id
+    if (nextId !== undefined) {
+      await selectDocument(nextId)
+    } else {
+      selectedDocument.value = null
+      artifacts.value = []
+      markdownPreview.value = ''
+    }
+  } catch (error) {
+    showError(error)
+  } finally {
+    isLoadingDocuments.value = false
+  }
+}
+
+async function selectDocument(documentId: string) {
+  stopPolling()
+  try {
+    selectedDocument.value = await getDocument(documentId)
+    currentJob.value = null
+    await loadArtifacts(documentId)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+function openFilePicker() {
+  fileInput.value?.click()
+}
+
+async function handleFileInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file !== undefined) {
+    await handleUpload(file)
+  }
+}
+
+async function handleDrop(event: DragEvent) {
+  isDragActive.value = false
+  const file = event.dataTransfer?.files[0]
+  if (file !== undefined) {
+    await handleUpload(file)
+  }
+}
+
+async function handleUpload(file: File) {
+  clearMessages()
+  if (!file.name.toLowerCase().endsWith('.docx')) {
+    errorMessage.value = '请选择 DOCX 文件'
+    return
+  }
+  isUploading.value = true
+  uploadProgress.value = 0
+  try {
+    const document = await uploadDocument(file, (progress) => {
+      uploadProgress.value = progress.percent
+    })
+    noticeMessage.value = '上传完成'
+    await refreshDocuments(document.id)
+  } catch (error) {
+    showError(error)
+  } finally {
+    isUploading.value = false
+    uploadProgress.value = null
+  }
+}
+
+async function startParse() {
+  if (selectedDocument.value === null) {
+    return
+  }
+  clearMessages()
+  try {
+    const job = await createParseJob(selectedDocument.value.id)
+    currentJob.value = job
+    startPolling(job.id)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+async function retryCurrentJob() {
+  if (currentJob.value === null) {
+    return
+  }
+  clearMessages()
+  try {
+    const job = await retryParseJob(currentJob.value.id)
+    currentJob.value = job
+    startPolling(job.id)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+async function handlePolledJob(job: ParseJob) {
+  currentJob.value = job
+  if (job.status === 'parsed' && selectedDocument.value !== null) {
+    noticeMessage.value = '解析完成'
+    await refreshDocuments(selectedDocument.value.id)
+    await loadArtifacts(selectedDocument.value.id)
+  }
+  if (job.status === 'failed') {
+    errorMessage.value = job.error_message ?? '解析失败'
+  }
+}
+
+async function loadArtifacts(documentId: string) {
+  isLoadingArtifacts.value = true
+  markdownPreview.value = ''
+  artifacts.value = []
+  try {
+    artifacts.value = await listArtifacts(documentId)
+    const preview = artifacts.value.find((artifact) => artifact.artifact_kind === 'markdown')
+    if (preview !== undefined) {
+      markdownPreview.value = await fetchArtifactText(preview.id)
+    }
+  } catch (error) {
+    if (error instanceof DocFlowApiError && error.code === 'document_not_found') {
+      showError(error)
+    }
+  } finally {
+    isLoadingArtifacts.value = false
+  }
+}
+
+function showError(error: unknown) {
+  if (error instanceof DocFlowApiError) {
+    errorMessage.value = error.message
+    return
+  }
+  errorMessage.value = '操作失败，请稍后重试'
+}
+
+function clearMessages() {
+  errorMessage.value = ''
+  noticeMessage.value = ''
+}
+
+function formatBytes(bytes?: number) {
+  if (bytes === undefined) {
+    return '0 KB'
+  }
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  }
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function statusLabel(status?: string) {
+  const labels: Record<string, string> = {
+    uploaded: '已上传',
+    parsing: '解析中',
+    parsed: '已解析',
+    failed: '失败',
+  }
+  return labels[status ?? ''] ?? '待处理'
+}
 </script>
 
 <template>
   <div class="shell">
     <aside class="sidebar">
-      <a class="brand" href="#" aria-label="DocFlow AI 首页">
+      <a class="brand" href="#documents" aria-label="DocFlow AI 首页">
         <span class="brand-mark">D</span>
         <span>DocFlow AI</span>
       </a>
 
       <nav class="nav" aria-label="主导航">
         <a class="nav-item active" href="#documents">文档工作台</a>
-        <a class="nav-item" href="#knowledge">知识库</a>
-        <a class="nav-item" href="#assistants">会话助手</a>
+        <a class="nav-item" href="#artifacts">解析产物</a>
+        <a class="nav-item" href="#status">任务状态</a>
       </nav>
 
       <div class="sidebar-foot">
         <span class="service-dot"></span>
-        本地服务待启动
+        API /api
       </div>
     </aside>
 
@@ -32,48 +246,179 @@ const pipeline = [
           <p class="eyebrow">DOCUMENT OPERATIONS</p>
           <h1>文档工作台</h1>
         </div>
-        <button class="primary-action">上传文档</button>
+        <button class="primary-action" type="button" @click="openFilePicker" :disabled="isUploading">
+          上传 DOCX
+        </button>
       </header>
 
-      <section class="upload-zone" aria-label="上传文档">
+      <section
+        class="upload-zone"
+        :class="{ dragging: isDragActive }"
+        aria-label="上传文档"
+        @dragover.prevent="isDragActive = true"
+        @dragleave.prevent="isDragActive = false"
+        @drop.prevent="handleDrop"
+      >
+        <input
+          ref="fileInput"
+          class="visually-hidden"
+          type="file"
+          accept=".docx"
+          @change="handleFileInput"
+        />
         <div class="upload-copy">
           <span class="step-number">01</span>
           <div>
-            <h2>将文档转化为可检索知识</h2>
-            <p>拖入 DOCX 文件，解析任务将在后台运行。后续将支持 PDF、PPTX 与 XLSX。</p>
+            <h2>上传 DOCX 并创建文档记录</h2>
+            <p>选择或拖入 DOCX 文件，上传后可创建后台解析任务并查看产物。</p>
           </div>
         </div>
-        <button class="secondary-action">选择文件</button>
+        <div class="upload-actions">
+          <span v-if="uploadProgress !== null" class="upload-progress">{{ uploadProgress }}%</span>
+          <button class="secondary-action" type="button" @click="openFilePicker" :disabled="isUploading">
+            选择文件
+          </button>
+        </div>
       </section>
 
-      <section class="operations">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">CURRENT PIPELINE</p>
-            <h2>处理进度</h2>
+      <p v-if="errorMessage" class="message error" role="alert">{{ errorMessage }}</p>
+      <p v-if="noticeMessage" class="message success" role="status">{{ noticeMessage }}</p>
+
+      <section class="workspace-grid">
+        <div class="document-list" aria-label="文档列表">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">DOCUMENTS</p>
+              <h2>文档列表</h2>
+            </div>
+            <button class="text-action" type="button" @click="refreshDocuments()" :disabled="isLoadingDocuments">
+              刷新
+            </button>
           </div>
-          <span class="job-id">任务 DF-0001</span>
+
+          <p v-if="isLoadingDocuments" class="empty-state">正在加载文档...</p>
+          <p v-else-if="documents.length === 0" class="empty-state">暂无文档，先上传一个 DOCX。</p>
+          <button
+            v-for="document in documents"
+            v-else
+            :key="document.id"
+            class="document-row"
+            :class="{ selected: document.id === selectedDocument?.id }"
+            type="button"
+            @click="selectDocument(document.id)"
+          >
+            <span>
+              <strong>{{ document.title }}</strong>
+              <small>{{ document.latest_version?.original_filename ?? '无版本' }}</small>
+            </span>
+            <em>{{ statusLabel(document.status) }}</em>
+          </button>
         </div>
 
-        <ol class="pipeline-list">
-          <li v-for="(item, index) in pipeline" :key="item.name" :class="item.state">
-            <span class="pipeline-index">0{{ index + 1 }}</span>
-            <div class="pipeline-copy">
-              <strong>{{ item.name }}</strong>
-              <span>{{ item.detail }}</span>
+        <section class="detail-panel" aria-label="文档详情">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">SELECTED DOCUMENT</p>
+              <h2>{{ selectedDocument?.title ?? '未选择文档' }}</h2>
             </div>
-            <span class="pipeline-state">
-              {{ item.state === 'done' ? '已完成' : item.state === 'active' ? '处理中' : '待处理' }}
-            </span>
-          </li>
-        </ol>
+            <span class="job-id">{{ statusLabel(selectedDocument?.status) }}</span>
+          </div>
+
+          <div v-if="selectedDocument" class="detail-body">
+            <dl class="metadata">
+              <div>
+                <dt>文件名</dt>
+                <dd>{{ selectedVersion?.original_filename }}</dd>
+              </div>
+              <div>
+                <dt>大小</dt>
+                <dd>{{ formatBytes(selectedVersion?.file_size_bytes) }}</dd>
+              </div>
+              <div>
+                <dt>版本</dt>
+                <dd>v{{ selectedVersion?.version_number }}</dd>
+              </div>
+            </dl>
+
+            <div class="job-panel" id="status">
+              <div>
+                <p class="eyebrow">PARSE JOB</p>
+                <strong>{{ currentJob ? statusLabel(currentJob.status) : '尚未创建任务' }}</strong>
+                <span v-if="currentJob">进度 {{ currentJob.progress_percent }}%</span>
+              </div>
+              <div class="job-actions">
+                <button
+                  class="primary-action"
+                  type="button"
+                  @click="startParse"
+                  :disabled="!canStartParse"
+                >
+                  开始解析
+                </button>
+                <button
+                  class="secondary-action"
+                  type="button"
+                  @click="retryCurrentJob"
+                  :disabled="!canRetry"
+                >
+                  重试
+                </button>
+              </div>
+            </div>
+          </div>
+          <p v-else class="empty-state">从左侧选择文档查看详情。</p>
+        </section>
+      </section>
+
+      <section class="artifacts" id="artifacts" aria-label="解析产物">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ARTIFACTS</p>
+            <h2>预览与下载</h2>
+          </div>
+          <span class="job-id">{{ artifacts.length }} 项</span>
+        </div>
+
+        <p v-if="isLoadingArtifacts" class="empty-state">正在加载产物...</p>
+        <p v-else-if="artifacts.length === 0" class="empty-state">解析完成后会显示 Markdown 和下载项。</p>
+        <div v-else class="artifact-layout">
+          <article class="markdown-preview">
+            <div class="preview-heading">
+              <strong>{{ markdownArtifact?.filename ?? 'Markdown 预览' }}</strong>
+              <a
+                v-if="markdownArtifact"
+                class="text-action"
+                :href="artifactDownloadUrl(markdownArtifact.id)"
+                target="_blank"
+                rel="noreferrer"
+              >
+                打开
+              </a>
+            </div>
+            <pre>{{ markdownPreview || '暂无 Markdown 内容' }}</pre>
+          </article>
+
+          <div class="download-list">
+            <a
+              v-for="artifact in downloadableArtifacts"
+              :key="artifact.id"
+              class="download-row"
+              :href="artifactDownloadUrl(artifact.id)"
+            >
+              <span>
+                <strong>{{ artifact.filename }}</strong>
+                <small>{{ artifact.artifact_kind }} · {{ formatBytes(artifact.file_size_bytes) }}</small>
+              </span>
+              <em>下载</em>
+            </a>
+          </div>
+        </div>
       </section>
 
       <footer class="workspace-foot">
-        <span>API · Worker · RAGFlow</span>
-        <span>初始化版本 0.1.0</span>
+        <span>API · Worker · Local Storage</span>
+        <span>v0.1 文档闭环</span>
       </footer>
     </main>
   </div>
 </template>
-
