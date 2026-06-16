@@ -18,7 +18,7 @@
 
 | Feature | Feature 文档 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | draft |
+| Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | done |
 | Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | draft |
 | Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | draft |
 | Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | draft |
@@ -26,14 +26,14 @@
 
 ## 4. Feature / Task / Status 映射
 
-下列 Task 和 Status 路径为拆分规划，本次只创建 Feature 与 Mapping 文档，Task 和 Status 文件尚未创建。
+下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001 的 Task 和 Status 已生成。
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
-| Feature 001 | Task 001 | `docs/task/v0_1/task_001_database_session_and_models.md` | `docs/status/v0_1/status_task_001_database_session_and_models.md` | 待创建 |
-| Feature 001 | Task 002 | `docs/task/v0_1/task_002_initial_alembic_migration.md` | `docs/status/v0_1/status_task_002_initial_alembic_migration.md` | 待创建 |
-| Feature 001 | Task 003 | `docs/task/v0_1/task_003_local_file_storage.md` | `docs/status/v0_1/status_task_003_local_file_storage.md` | 待创建 |
-| Feature 001 | Task 004 | `docs/task/v0_1/task_004_upload_file_validation.md` | `docs/status/v0_1/status_task_004_upload_file_validation.md` | 待创建 |
+| Feature 001 | Task 001 | `docs/task/v0_1/task_001_database_session_and_models.md` | `docs/status/v0_1/status_task_001_database_session_and_models.md` | done |
+| Feature 001 | Task 002 | `docs/task/v0_1/task_002_initial_alembic_migration.md` | `docs/status/v0_1/status_task_002_initial_alembic_migration.md` | done |
+| Feature 001 | Task 003 | `docs/task/v0_1/task_003_local_file_storage.md` | `docs/status/v0_1/status_task_003_local_file_storage.md` | done |
+| Feature 001 | Task 004 | `docs/task/v0_1/task_004_upload_file_validation.md` | `docs/status/v0_1/status_task_004_upload_file_validation.md` | done |
 | Feature 002 | Task 005 | `docs/task/v0_1/task_005_parser_registry.md` | `docs/status/v0_1/status_task_005_parser_registry.md` | 待创建 |
 | Feature 002 | Task 006 | `docs/task/v0_1/task_006_parse_job_worker.md` | `docs/status/v0_1/status_task_006_parse_job_worker.md` | 待创建 |
 | Feature 002 | Task 007 | `docs/task/v0_1/task_007_parse_job_dispatch.md` | `docs/status/v0_1/status_task_007_parse_job_dispatch.md` | 待创建 |
@@ -96,14 +96,14 @@ Feature 001 文档持久化与本地存储
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 0 | 5 | 0 |
-| Task | 22 | 0 | 22 | 0 |
-| Status | 22 | 0 | 22 | 0 |
+| Feature | 5 | 1 | 4 | 0 |
+| Task | 22 | 4 | 18 | 0 |
+| Status | 22 | 4 | 18 | 0 |
 
 ## 8. 状态说明
 
-- Baseline 和所有 Feature 当前保持 `draft`。
-- Task 尚未生成，因此不存在可直接执行的 `ready` Task。
+- Baseline 保持 `draft`，Feature 001 已标记为 `done`，其余 Feature 保持 `draft`。
+- Feature 001 的 Task 001-004 已完成并生成 status，其余 Task 尚未生成。
 - 用户确认 Feature 拆分后，应按推荐顺序生成 Task 文档，补充逐 Task 的修改范围、禁止范围、测试命令和验收标准。
 - Feature 005 只负责集成验收和版本收口，不应承载前置 Feature 未完成的主体开发。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。

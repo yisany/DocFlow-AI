@@ -43,6 +43,7 @@ packages = [
   "packages/docx_parser/src/docx_parser",
   "packages/ragflow_client/src/ragflow_client",
   "packages/shared/src/docflow_shared",
+  "packages/storage/src/docflow_storage",
 ]
 
 [tool.pytest.ini_options]
@@ -54,6 +55,7 @@ pythonpath = [
   "packages/docx_parser/src",
   "packages/ragflow_client/src",
   "packages/shared/src",
+  "packages/storage/src",
 ]
 
 [tool.ruff]

@@ -14,12 +14,12 @@ class Settings(BaseSettings):
     env: str = "development"
     api_host: str = "0.0.0.0"
     api_port: int = 8000
-    database_url: str = "postgresql+psycopg://docflow:docflow@localhost:5432/docflow"
+    database_url: str = "sqlite:///storage/docflow.sqlite3"
     redis_url: str = "redis://localhost:6379/0"
     storage_root: Path = Path("storage")
+    max_upload_bytes: int = 25 * 1024 * 1024
 
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
-
