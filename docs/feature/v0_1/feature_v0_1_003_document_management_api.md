@@ -4,7 +4,7 @@
 
 - 版本：v0.1
 - Feature 编号：003
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
 - 推荐分支：`feature/v0.1_document_management_api`
@@ -68,11 +68,11 @@ Markdown 预览可通过产物下载接口的受控媒体类型实现，或增�
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 009 | `docs/task/v0_1/task_009_document_upload_api.md` | 实现 DOCX 上传契约 | 待创建 |
-| Task 010 | `docs/task/v0_1/task_010_document_query_api.md` | 实现文档列表、详情和分页 | 待创建 |
-| Task 011 | `docs/task/v0_1/task_011_parse_job_api.md` | 实现解析创建、状态和重试契约 | 待创建 |
-| Task 012 | `docs/task/v0_1/task_012_artifact_api.md` | 实现产物列表、预览和下载 | 待创建 |
-| Task 013 | `docs/task/v0_1/task_013_api_errors_and_openapi.md` | 统一错误结构并完善 OpenAPI | 待创建 |
+| Task 009 | `docs/task/v0_1/task_009_document_upload_api.md` | 实现 DOCX 上传契约 | done |
+| Task 010 | `docs/task/v0_1/task_010_document_query_api.md` | 实现文档列表、详情和分页 | done |
+| Task 011 | `docs/task/v0_1/task_011_parse_job_api.md` | 实现解析创建、状态和重试契约 | done |
+| Task 012 | `docs/task/v0_1/task_012_artifact_api.md` | 实现产物列表、预览和下载 | done |
+| Task 013 | `docs/task/v0_1/task_013_api_errors_and_openapi.md` | 统一错误结构并完善 OpenAPI | done |
 
 ## 9. 依赖关系
 

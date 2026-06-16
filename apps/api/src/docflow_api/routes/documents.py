@@ -1,0 +1,264 @@
+from http import HTTPStatus
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.responses import Response
+from sqlalchemy.orm import Session
+
+from docflow_api.config import Settings
+from docflow_api.db import ParseJob, get_db_session
+from docflow_api.dependencies import get_api_settings, get_enqueue_parse_job
+from docflow_api.errors import bad_request, conflict, not_found
+from docflow_api.schemas import (
+    ArtifactResponse,
+    DocumentDetailResponse,
+    DocumentListItem,
+    DocumentUploadResponse,
+    ErrorEnvelope,
+    PageResponse,
+    ParseJobResponse,
+)
+from docflow_api.services.artifacts import (
+    ArtifactServiceError,
+    get_artifact,
+    list_document_artifacts,
+    read_artifact_bytes,
+)
+from docflow_api.services.documents import (
+    DocumentServiceError,
+    create_document_from_upload,
+    get_document,
+    latest_version,
+    list_documents,
+)
+from docflow_api.services.parse_jobs import (
+    EnqueueParseJob,
+    ParseJobDispatchError,
+    ParseJobNotRetryableError,
+    create_parse_job,
+    retry_parse_job,
+)
+
+router = APIRouter(tags=["documents"])
+
+ERROR_RESPONSES = {
+    HTTPStatus.BAD_REQUEST: {"model": ErrorEnvelope},
+    HTTPStatus.NOT_FOUND: {"model": ErrorEnvelope},
+    HTTPStatus.CONFLICT: {"model": ErrorEnvelope},
+}
+
+
+@router.post(
+    "/documents",
+    response_model=DocumentUploadResponse,
+    status_code=HTTPStatus.CREATED,
+    responses=ERROR_RESPONSES,
+)
+async def upload_document(
+    file: UploadFile = File(...),
+    session: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_api_settings),
+) -> DocumentUploadResponse:
+    content = await file.read()
+    try:
+        document = create_document_from_upload(
+            session,
+            filename=file.filename,
+            content=content,
+            content_type=file.content_type,
+            settings=settings,
+        )
+    except DocumentServiceError as exc:
+        raise bad_request("invalid_upload", str(exc)) from exc
+    return document_upload_response(document)
+
+
+@router.get("/documents", response_model=PageResponse[DocumentListItem])
+def get_documents(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    session: Session = Depends(get_db_session),
+) -> PageResponse[DocumentListItem]:
+    documents, total = list_documents(session, page=page, page_size=page_size)
+    return PageResponse(
+        items=[document_list_item(document) for document in documents],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/documents/{document_id}",
+    response_model=DocumentDetailResponse,
+    responses=ERROR_RESPONSES,
+)
+def get_document_detail(
+    document_id: str,
+    session: Session = Depends(get_db_session),
+) -> DocumentDetailResponse:
+    document = get_document(session, document_id)
+    if document is None:
+        raise not_found("document_not_found", "document not found")
+    return document_detail_response(document)
+
+
+@router.post(
+    "/documents/{document_id}/parse",
+    response_model=ParseJobResponse,
+    status_code=HTTPStatus.ACCEPTED,
+    responses=ERROR_RESPONSES,
+)
+def create_document_parse_job(
+    document_id: str,
+    session: Session = Depends(get_db_session),
+    enqueue_parse_job: EnqueueParseJob = Depends(get_enqueue_parse_job),
+) -> ParseJobResponse:
+    document = get_document(session, document_id)
+    if document is None:
+        raise not_found("document_not_found", "document not found")
+    version = latest_version(document)
+    if version is None:
+        raise conflict("document_has_no_version", "document has no version")
+    try:
+        job = create_parse_job(session, version.id, enqueue_parse_job)
+    except ParseJobDispatchError as exc:
+        raise conflict("parse_job_dispatch_failed", str(exc)) from exc
+    return parse_job_response(job)
+
+
+@router.get(
+    "/parse-jobs/{parse_job_id}",
+    response_model=ParseJobResponse,
+    responses=ERROR_RESPONSES,
+)
+def get_parse_job(
+    parse_job_id: str,
+    session: Session = Depends(get_db_session),
+) -> ParseJobResponse:
+    job = session.get(ParseJob, parse_job_id)
+    if job is None:
+        raise not_found("parse_job_not_found", "parse job not found")
+    return parse_job_response(job)
+
+
+@router.post(
+    "/parse-jobs/{parse_job_id}/retry",
+    response_model=ParseJobResponse,
+    responses=ERROR_RESPONSES,
+)
+def retry_document_parse_job(
+    parse_job_id: str,
+    session: Session = Depends(get_db_session),
+    enqueue_parse_job: EnqueueParseJob = Depends(get_enqueue_parse_job),
+) -> ParseJobResponse:
+    try:
+        job = retry_parse_job(session, parse_job_id, enqueue_parse_job)
+    except ParseJobNotRetryableError as exc:
+        raise conflict("parse_job_not_retryable", str(exc)) from exc
+    except ParseJobDispatchError as exc:
+        raise conflict("parse_job_dispatch_failed", str(exc)) from exc
+    return parse_job_response(job)
+
+
+@router.get(
+    "/documents/{document_id}/artifacts",
+    response_model=list[ArtifactResponse],
+    responses=ERROR_RESPONSES,
+)
+def get_document_artifacts(
+    document_id: str,
+    session: Session = Depends(get_db_session),
+) -> list[ArtifactResponse]:
+    artifacts = list_document_artifacts(session, document_id)
+    if artifacts is None:
+        raise not_found("document_not_found", "document not found")
+    return [artifact_response(artifact) for artifact in artifacts]
+
+
+@router.get("/artifacts/{artifact_id}/download", responses=ERROR_RESPONSES)
+def download_artifact(
+    artifact_id: str,
+    session: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_api_settings),
+) -> Response:
+    artifact = get_artifact(session, artifact_id)
+    if artifact is None:
+        raise not_found("artifact_not_found", "artifact not found")
+    try:
+        content = read_artifact_bytes(artifact, settings)
+    except FileNotFoundError as exc:
+        raise not_found("artifact_file_not_found", "artifact file not found") from exc
+    except ArtifactServiceError as exc:
+        raise bad_request("artifact_storage_error", str(exc)) from exc
+    return Response(
+        content=content,
+        media_type=artifact.content_type or "application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{artifact.filename}"'},
+    )
+
+
+def document_upload_response(document) -> DocumentUploadResponse:
+    version = latest_version(document)
+    if version is None:
+        raise RuntimeError("uploaded document must have a version")
+    return DocumentUploadResponse(
+        id=document.id,
+        title=document.title,
+        status=document.status,
+        latest_version=document_version_response(version),
+        created_at=document.created_at,
+    )
+
+
+def document_list_item(document) -> DocumentListItem:
+    version = latest_version(document)
+    return DocumentListItem(
+        id=document.id,
+        title=document.title,
+        status=document.status,
+        latest_version=document_version_response(version) if version else None,
+        created_at=document.created_at,
+        updated_at=document.updated_at,
+    )
+
+
+def document_detail_response(document) -> DocumentDetailResponse:
+    return DocumentDetailResponse(
+        **document_list_item(document).model_dump(),
+        versions=[document_version_response(version) for version in document.versions],
+    )
+
+
+def document_version_response(version):
+    return {
+        "id": version.id,
+        "version_number": version.version_number,
+        "original_filename": version.original_filename,
+        "file_size_bytes": version.file_size_bytes,
+        "content_type": version.content_type,
+        "created_at": version.created_at,
+    }
+
+
+def parse_job_response(job: ParseJob) -> ParseJobResponse:
+    return ParseJobResponse(
+        id=job.id,
+        document_version_id=job.document_version_id,
+        status=job.status,
+        progress_percent=job.progress_percent,
+        error_message=job.error_message,
+        created_at=job.created_at,
+        updated_at=job.updated_at,
+    )
+
+
+def artifact_response(artifact) -> ArtifactResponse:
+    return ArtifactResponse(
+        id=artifact.id,
+        parse_job_id=artifact.parse_job_id,
+        artifact_kind=artifact.artifact_kind,
+        filename=artifact.filename,
+        file_size_bytes=artifact.file_size_bytes,
+        content_type=artifact.content_type,
+        created_at=artifact.created_at,
+    )
