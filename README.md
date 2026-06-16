@@ -26,11 +26,13 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python -m uvicorn docflow_api.main:app --reload
 ```
 
-启动 PostgreSQL 与 Redis：
+启动 Redis：
 
 ```powershell
-docker compose up -d postgres redis
+docker compose up -d redis
 ```
+
+v0.1 初版数据库使用 SQLite，本地开发不要求启动 PostgreSQL。
 
 前端需要 Node.js 20+：
 

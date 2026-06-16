@@ -5,8 +5,8 @@
 - 版本：v0.1
 - 状态：draft
 - 创建时间：2026-06-15
-- 最后更新：2026-06-15
-- 关联 mapping：`docs/mapping/v0_1_mapping.md`（待创建）
+- 最后更新：2026-06-16
+- 关联 mapping：`docs/mapping/v0_1_mapping.md`
 
 ## 2. 版本目标
 
@@ -19,7 +19,7 @@
 ## 4. 版本范围
 
 - 建立文档、版本、解析任务和解析产物的最小数据模型。
-- 初始化 SQLAlchemy、Alembic 和数据库迁移。
+- 初版使用 SQLite，通过 SQLAlchemy 和 Alembic 管理访问与迁移。
 - 提供安全的本地文件存储适配器和上传校验。
 - API 创建解析任务，Worker 通过解析器协议异步执行转换。
 - 实现任务状态流转、失败原因、幂等和受控重试。
@@ -40,6 +40,7 @@
 - API 只负责 HTTP 契约、校验和任务编排，不直接解析文档。
 - Worker 通过 `DocumentParser` 协议调用解析器。
 - 数据库保存业务元数据，文件内容通过存储适配器管理。
+- v0.1 以 SQLite 降低本地闭环复杂度，模型设计避免绑定 SQLite 专属能力，保留后续迁移 PostgreSQL 的空间。
 - 上传路径、扩展名和文件大小必须在边界处校验。
 - Web 只访问 DocFlow API，不保存外部服务凭据。
 - 单元测试使用临时目录和替身隔离数据库、Redis 与 Worker 边界。
@@ -48,11 +49,11 @@
 
 | Feature | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | 待创建 |
-| Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | 待创建 |
-| Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | 待创建 |
-| Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | 待创建 |
-| Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | 待创建 |
+| Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | draft |
+| Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | draft |
+| Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | draft |
+| Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | draft |
+| Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | draft |
 
 ## 8. 关键设计
 
@@ -104,6 +105,7 @@ GET  /api/artifacts/{id}/download
 ## 10. 风险与限制
 
 - 数据库事务与 Celery 投递之间需要处理一致性问题。
+- SQLite 并发写能力有限，v0.1 只覆盖单机初版闭环，不作为高并发部署方案。
 - 本地存储只适合单机或共享卷部署。
 - 大文件上传、长任务和浏览器轮询需要设置明确限制。
 - 解析进度可能只能提供阶段级信息，无法保证精确百分比。

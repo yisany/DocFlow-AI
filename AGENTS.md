@@ -14,7 +14,7 @@ DocFlow AI 是面向多格式文档的解析、知识库构建与智能问答平
 
 ## 2. 技术栈
 
-- Python 3.11+、FastAPI、Pydantic Settings、Celery、SQLAlchemy、PostgreSQL、Redis。
+- Python 3.11+、FastAPI、Pydantic Settings、Celery、SQLAlchemy、SQLite（v0.1 初版）、Redis；PostgreSQL 作为后续部署演进选项。
 - Vue 3、TypeScript、Vite；前端开发要求 Node.js 20+。
 - Python 使用 `pytest` 测试、`ruff` 检查；前端构建包含 `vue-tsc` 类型检查。
 
@@ -56,7 +56,24 @@ tests/                     后端测试
 
 只有在对应文档目录和任务文档实际存在时，才执行完整的 baseline/feature/task/status 流程。不要为了普通的小改动虚构版本文档；若用户明确要求按 task 执行，则完成后必须生成或更新对应 status。
 
-## 5. 编码约定
+## 5. 文档驱动开发规则
+
+`docs/文档驱动开发规范.md` 是后续任务拆分、执行、验收和状态回写的完整规范；AGENTS.md 只保留执行摘要，避免重复消耗上下文。
+
+1. 新增开发任务优先按 baseline / feature / task / status / mapping 组织。
+2. 执行 task 前必须阅读对应 task、feature、baseline、mapping、相关 status，以及本文件和 README。
+3. 文档冲突优先级：用户当前明确指令 > task > feature > baseline > mapping > `docs/文档驱动开发规范.md` > README / AGENTS / 历史 status。
+4. 默认只执行状态为 `ready` 的 task，或用户明确要求执行的 task。
+5. 开始修改前必须确认分支、未提交用户改动、修改范围、验收标准、测试要求和高风险操作。
+6. 文档驱动任务默认从 `dev` 创建或切换到 `feature/$version_$feature` 分支；完成后停留在 feature 分支。
+7. 不自动合并回 `dev`，不自动创建 `release/*`，不自动合并到 `master` / `main`，不删除任何分支。
+8. 只做 task 要求的最小变更；不擅自扩大范围、重构无关模块、改变公共接口或数据格式。
+9. 完成 task 后必须生成或更新对应 status 文档，真实记录变更、测试结果、验收对照、风险、遗留问题和分支状态。
+10. 不得伪造测试结果，不得跳过失败测试后声称完成。
+
+历史任务如仍使用 `tasks/` 目录或全局 Task 编号，应保持编号连续；新版本、新功能优先使用 `docs/baseline/`、`docs/feature/`、`docs/task/`、`docs/status/`、`docs/mapping/`。
+
+## 6. 编码约定
 
 ### Python
 
@@ -75,7 +92,7 @@ tests/                     后端测试
 - 不在前端代码、构建变量或浏览器存储中放置 RAGFlow、LLM 或数据库凭据。
 - 保持现有页面视觉与组件风格，除非任务明确要求重构设计系统。
 
-## 6. 配置与数据安全
+## 7. 配置与数据安全
 
 - `.env`、Token、API Key、私钥、账号密码和真实文档内容不得提交或输出到日志。
 - 示例配置只维护变量名和无敏感默认值；实际密钥由本地或部署环境变量提供。
@@ -83,7 +100,7 @@ tests/                     后端测试
 - 不主动添加遥测、分析上报或未经要求的外部网络调用。
 - 测试产物使用临时目录；不要污染或清空 `storage/` 中的用户数据。
 
-## 7. 测试与验证
+## 8. 测试与验证
 
 行为变更必须增加或更新测试。先运行最窄检查，再扩大验证范围。
 
@@ -103,15 +120,17 @@ npm --prefix apps/web run build
 涉及服务联调时可使用：
 
 ```powershell
-docker compose up -d postgres redis
+docker compose up -d redis
 python -m uvicorn docflow_api.main:app --reload
 celery -A docflow_worker.celery_app:celery_app worker --loglevel=INFO
 npm --prefix apps/web run dev
 ```
 
-不要让单元测试依赖 PostgreSQL、Redis、RAGFlow、LLM 或其他实时网络服务；使用依赖注入、替身或 mock 隔离边界。无法执行某项验证时，必须说明未执行的命令和原因，不得声称通过。
+v0.1 初版数据库使用 SQLite，本地不要求启动 PostgreSQL；后续切换 PostgreSQL 时再补充迁移与联调要求。
 
-## 8. 变更与交付约束
+不要让单元测试依赖外部数据库服务、Redis、RAGFlow、LLM 或其他实时网络服务；使用依赖注入、替身或 mock 隔离边界。无法执行某项验证时，必须说明未执行的命令和原因，不得声称通过。
+
+## 9. 变更与交付约束
 
 - 优先小而可审查的 diff，不做与当前任务无关的重构、格式化或依赖升级。
 - 公共 HTTP 契约、解析结果模型、状态枚举和环境变量发生变化时，同步更新测试与相关文档。
