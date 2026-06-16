@@ -1,4 +1,3 @@
-from docflow_shared.status import JobStatus
+from docflow_shared.status import ArtifactKind, DocumentStatus, JobStatus
 
-__all__ = ["JobStatus"]
-
+__all__ = ["ArtifactKind", "DocumentStatus", "JobStatus"]

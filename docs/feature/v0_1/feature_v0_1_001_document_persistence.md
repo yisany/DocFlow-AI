@@ -4,7 +4,7 @@
 
 - 版本：v0.1
 - Feature 编号：001
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
 - 推荐分支：`feature/v0.1_document_persistence`
@@ -65,10 +65,10 @@ parse_jobs 1 -> N parse_artifacts
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 001 | `docs/task/v0_1/task_001_database_session_and_models.md` | 建立数据库会话、基础模型和关系 | 待创建 |
-| Task 002 | `docs/task/v0_1/task_002_initial_alembic_migration.md` | 初始化 Alembic 并验证迁移 | 待创建 |
-| Task 003 | `docs/task/v0_1/task_003_local_file_storage.md` | 实现本地存储协议与适配器 | 待创建 |
-| Task 004 | `docs/task/v0_1/task_004_upload_file_validation.md` | 实现 DOCX 上传安全校验 | 待创建 |
+| Task 001 | `docs/task/v0_1/task_001_database_session_and_models.md` | 建立数据库会话、基础模型和关系 | done |
+| Task 002 | `docs/task/v0_1/task_002_initial_alembic_migration.md` | 初始化 Alembic 并验证迁移 | done |
+| Task 003 | `docs/task/v0_1/task_003_local_file_storage.md` | 实现本地存储协议与适配器 | done |
+| Task 004 | `docs/task/v0_1/task_004_upload_file_validation.md` | 实现 DOCX 上传安全校验 | done |
 
 ## 9. 依赖关系
 
