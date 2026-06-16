@@ -21,12 +21,12 @@
 | Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | done |
 | Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | done |
 | Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | done |
-| Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | draft |
+| Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | done |
 | Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | draft |
 
 ## 4. Feature / Task / Status 映射
 
-下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001、Feature 002 和 Feature 003 的 Task 与 Status 已生成。
+下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001、Feature 002、Feature 003 和 Feature 004 的 Task 与 Status 已生成。
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -43,11 +43,11 @@
 | Feature 003 | Task 011 | `docs/task/v0_1/task_011_parse_job_api.md` | `docs/status/v0_1/status_task_011_parse_job_api.md` | done |
 | Feature 003 | Task 012 | `docs/task/v0_1/task_012_artifact_api.md` | `docs/status/v0_1/status_task_012_artifact_api.md` | done |
 | Feature 003 | Task 013 | `docs/task/v0_1/task_013_api_errors_and_openapi.md` | `docs/status/v0_1/status_task_013_api_errors_and_openapi.md` | done |
-| Feature 004 | Task 014 | `docs/task/v0_1/task_014_web_api_client.md` | `docs/status/v0_1/status_task_014_web_api_client.md` | 待创建 |
-| Feature 004 | Task 015 | `docs/task/v0_1/task_015_web_upload_and_documents.md` | `docs/status/v0_1/status_task_015_web_upload_and_documents.md` | 待创建 |
-| Feature 004 | Task 016 | `docs/task/v0_1/task_016_web_parse_job_polling.md` | `docs/status/v0_1/status_task_016_web_parse_job_polling.md` | 待创建 |
-| Feature 004 | Task 017 | `docs/task/v0_1/task_017_web_artifact_preview.md` | `docs/status/v0_1/status_task_017_web_artifact_preview.md` | 待创建 |
-| Feature 004 | Task 018 | `docs/task/v0_1/task_018_web_state_and_accessibility.md` | `docs/status/v0_1/status_task_018_web_state_and_accessibility.md` | 待创建 |
+| Feature 004 | Task 014 | `docs/task/v0_1/task_014_web_api_client.md` | `docs/status/v0_1/status_task_014_web_api_client.md` | done |
+| Feature 004 | Task 015 | `docs/task/v0_1/task_015_web_upload_and_documents.md` | `docs/status/v0_1/status_task_015_web_upload_and_documents.md` | done |
+| Feature 004 | Task 016 | `docs/task/v0_1/task_016_web_parse_job_polling.md` | `docs/status/v0_1/status_task_016_web_parse_job_polling.md` | done |
+| Feature 004 | Task 017 | `docs/task/v0_1/task_017_web_artifact_preview.md` | `docs/status/v0_1/status_task_017_web_artifact_preview.md` | done |
+| Feature 004 | Task 018 | `docs/task/v0_1/task_018_web_state_and_accessibility.md` | `docs/status/v0_1/status_task_018_web_state_and_accessibility.md` | done |
 | Feature 005 | Task 019 | `docs/task/v0_1/task_019_backend_integration_tests.md` | `docs/status/v0_1/status_task_019_backend_integration_tests.md` | 待创建 |
 | Feature 005 | Task 020 | `docs/task/v0_1/task_020_web_workflow_tests.md` | `docs/status/v0_1/status_task_020_web_workflow_tests.md` | 待创建 |
 | Feature 005 | Task 021 | `docs/task/v0_1/task_021_full_parse_workflow_acceptance.md` | `docs/status/v0_1/status_task_021_full_parse_workflow_acceptance.md` | 待创建 |
@@ -96,14 +96,14 @@ Feature 001 文档持久化与本地存储
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 3 | 2 | 0 |
-| Task | 22 | 13 | 9 | 0 |
-| Status | 22 | 13 | 9 | 0 |
+| Feature | 5 | 4 | 1 | 0 |
+| Task | 22 | 18 | 4 | 0 |
+| Status | 22 | 18 | 4 | 0 |
 
 ## 8. 状态说明
 
-- Baseline 保持 `draft`，Feature 001、Feature 002 和 Feature 003 已标记为 `done`，其余 Feature 保持 `draft`。
-- Feature 001 的 Task 001-004、Feature 002 的 Task 005-008 和 Feature 003 的 Task 009-013 已完成并生成 status，其余 Task 尚未生成。
+- Baseline 保持 `draft`，Feature 001、Feature 002、Feature 003 和 Feature 004 已标记为 `done`，其余 Feature 保持 `draft`。
+- Feature 001 的 Task 001-004、Feature 002 的 Task 005-008、Feature 003 的 Task 009-013 和 Feature 004 的 Task 014-018 已完成并生成 status，其余 Task 尚未生成。
 - 用户确认 Feature 拆分后，应按推荐顺序生成 Task 文档，补充逐 Task 的修改范围、禁止范围、测试命令和验收标准。
 - Feature 005 只负责集成验收和版本收口，不应承载前置 Feature 未完成的主体开发。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。

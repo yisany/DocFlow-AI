@@ -4,7 +4,7 @@
 
 - 版本：v0.1
 - Feature 编号：004
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
 - 推荐分支：`feature/v0.1_web_document_workspace`
@@ -67,11 +67,11 @@ file selection
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 014 | `docs/task/v0_1/task_014_web_api_client.md` | 建立 API 类型、客户端和错误处理 | 待创建 |
-| Task 015 | `docs/task/v0_1/task_015_web_upload_and_documents.md` | 接入上传、列表和详情 | 待创建 |
-| Task 016 | `docs/task/v0_1/task_016_web_parse_job_polling.md` | 接入任务创建、轮询和重试 | 待创建 |
-| Task 017 | `docs/task/v0_1/task_017_web_artifact_preview.md` | 实现 Markdown 预览和产物下载 | 待创建 |
-| Task 018 | `docs/task/v0_1/task_018_web_state_and_accessibility.md` | 完善状态反馈、测试和基础可访问性 | 待创建 |
+| Task 014 | `docs/task/v0_1/task_014_web_api_client.md` | 建立 API 类型、客户端和错误处理 | done |
+| Task 015 | `docs/task/v0_1/task_015_web_upload_and_documents.md` | 接入上传、列表和详情 | done |
+| Task 016 | `docs/task/v0_1/task_016_web_parse_job_polling.md` | 接入任务创建、轮询和重试 | done |
+| Task 017 | `docs/task/v0_1/task_017_web_artifact_preview.md` | 实现 Markdown 预览和产物下载 | done |
+| Task 018 | `docs/task/v0_1/task_018_web_state_and_accessibility.md` | 完善状态反馈、测试和基础可访问性 | done |
 
 ## 9. 依赖关系
 
