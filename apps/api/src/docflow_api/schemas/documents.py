@@ -1,0 +1,73 @@
+from datetime import datetime
+from typing import Generic, TypeVar
+
+from pydantic import BaseModel, Field
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorEnvelope(BaseModel):
+    error: ErrorBody
+
+
+T = TypeVar("T")
+
+
+class PageResponse(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    page: int = Field(ge=1)
+    page_size: int = Field(ge=1, le=100)
+
+
+class DocumentVersionResponse(BaseModel):
+    id: str
+    version_number: int
+    original_filename: str
+    file_size_bytes: int
+    content_type: str | None = None
+    created_at: datetime
+
+
+class DocumentUploadResponse(BaseModel):
+    id: str
+    title: str
+    status: str
+    latest_version: DocumentVersionResponse
+    created_at: datetime
+
+
+class DocumentListItem(BaseModel):
+    id: str
+    title: str
+    status: str
+    latest_version: DocumentVersionResponse | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class DocumentDetailResponse(DocumentListItem):
+    versions: list[DocumentVersionResponse]
+
+
+class ParseJobResponse(BaseModel):
+    id: str
+    document_version_id: str
+    status: str
+    progress_percent: int
+    error_message: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ArtifactResponse(BaseModel):
+    id: str
+    parse_job_id: str
+    artifact_kind: str
+    filename: str
+    file_size_bytes: int
+    content_type: str | None = None
+    created_at: datetime
