@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from docflow_shared import ArtifactKind, DocumentStatus, IndexingStatus, JobStatus
-from sqlalchemy import JSON, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from docflow_api.db.base import Base, TimestampMixin
@@ -120,5 +120,8 @@ class IndexingRecord(TimestampMixin, Base):
     external_status: Mapped[str | None] = mapped_column(String(64))
     external_status_snapshot: Mapped[dict | None] = mapped_column(JSON)
     error_message: Mapped[str | None] = mapped_column(Text)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    replaced_by_record_id: Mapped[str | None] = mapped_column(String(36))
 
     document_version: Mapped[DocumentVersion] = relationship(back_populates="indexing_records")

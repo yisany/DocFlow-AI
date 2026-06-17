@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from docflow_api.config import Settings
 from docflow_api.db import DocumentVersion, IndexingRecord
 
+MAX_INDEXING_RETRY_COUNT = 3
+
 
 class IndexingRecordServiceError(ValueError):
     pass
@@ -50,6 +52,75 @@ def create_indexing_record(
     return record
 
 
+def can_retry_indexing_record(record: IndexingRecord) -> bool:
+    return (
+        record.status == IndexingStatus.FAILED
+        and record.retry_count < MAX_INDEXING_RETRY_COUNT
+    )
+
+
+def prepare_indexing_retry(session: Session, record_id: str) -> IndexingRecord:
+    record = session.get(IndexingRecord, record_id)
+    if record is None:
+        raise IndexingRecordServiceError("indexing record not found")
+    if record.status != IndexingStatus.FAILED:
+        raise IndexingRecordServiceError("only failed indexing records can be retried")
+    if record.retry_count >= MAX_INDEXING_RETRY_COUNT:
+        raise IndexingRecordServiceError("indexing retry limit exceeded")
+
+    record.status = IndexingStatus.SUBMITTING
+    record.retry_count += 1
+    record.ragflow_document_id = None
+    record.ragflow_job_id = None
+    record.external_status = None
+    record.external_status_snapshot = None
+    record.error_message = None
+    record.is_current = True
+    record.replaced_by_record_id = None
+    session.commit()
+    session.refresh(record)
+    return record
+
+
+def mark_previous_document_records_superseded(
+    session: Session,
+    *,
+    document_version_id: str,
+    replacement_record_id: str,
+) -> list[IndexingRecord]:
+    replacement = session.get(IndexingRecord, replacement_record_id)
+    version = session.get(DocumentVersion, document_version_id)
+    if replacement is None:
+        raise IndexingRecordServiceError("replacement indexing record not found")
+    if version is None:
+        raise IndexingRecordServiceError("document version not found")
+    if replacement.document_version_id != document_version_id:
+        raise IndexingRecordServiceError("replacement record does not belong to document version")
+
+    records = list(
+        session.scalars(
+            select(IndexingRecord)
+            .join(DocumentVersion)
+            .where(
+                DocumentVersion.document_id == version.document_id,
+                IndexingRecord.id != replacement_record_id,
+                IndexingRecord.is_current.is_(True),
+            )
+            .order_by(IndexingRecord.created_at, IndexingRecord.id)
+        )
+    )
+    for record in records:
+        record.status = IndexingStatus.SUPERSEDED
+        record.is_current = False
+        record.replaced_by_record_id = replacement_record_id
+    replacement.is_current = True
+    session.commit()
+    for record in records:
+        session.refresh(record)
+    session.refresh(replacement)
+    return records
+
+
 def list_indexing_records_for_version(
     session: Session,
     document_version_id: str,
@@ -88,6 +159,8 @@ def update_indexing_record_status(
     if external_status_snapshot is not None:
         record.external_status_snapshot = external_status_snapshot
     record.error_message = error_message
+    if status == IndexingStatus.SUPERSEDED:
+        record.is_current = False
     session.commit()
     session.refresh(record)
     return record
