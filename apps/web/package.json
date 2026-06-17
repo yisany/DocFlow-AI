@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node scripts/verify-workspace.mjs",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview"
   },
@@ -18,4 +19,3 @@
     "vue-tsc": "^2.2.0"
   }
 }
-

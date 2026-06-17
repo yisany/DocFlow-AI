@@ -23,6 +23,7 @@ tests/                     后端基础测试
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
+.\.venv\Scripts\python -m alembic upgrade head
 .\.venv\Scripts\python -m uvicorn docflow_api.main:app --reload
 ```
 
@@ -34,6 +35,12 @@ docker compose up -d redis
 
 v0.1 初版数据库使用 SQLite，本地开发不要求启动 PostgreSQL。
 
+启动 Worker：
+
+```powershell
+.\.venv\Scripts\celery -A docflow_worker.celery_app:celery_app worker --loglevel=INFO
+```
+
 前端需要 Node.js 20+：
 
 ```powershell
@@ -42,15 +49,32 @@ npm install
 npm run dev
 ```
 
+v0.1 闭环验证建议顺序：
+
+```powershell
+docker compose up -d redis
+.\.venv\Scripts\python -m alembic upgrade head
+.\.venv\Scripts\python -m uvicorn docflow_api.main:app --reload
+.\.venv\Scripts\celery -A docflow_worker.celery_app:celery_app worker --loglevel=INFO
+npm --prefix apps/web run dev
+```
+
+然后访问 `http://127.0.0.1:3000`，上传一个受控 DOCX，创建解析任务，等待 Worker 完成后预览 Markdown 并下载产物。
+
 ## 验证
 
 ```powershell
 .\.venv\Scripts\python -m pytest
 .\.venv\Scripts\python -m ruff check .
+npm --prefix apps/web test
+npm --prefix apps/web run build
 ```
+
+如果 `docker compose up -d redis` 失败，请先确认 Docker Desktop 已启动；如果 6379 端口被占用，请调整 `DOCFLOW_REDIS_URL` 和 Redis 端口映射。
 
 ## 当前边界
 
 - DOCX 解析器已通过统一 `DocumentParser` 协议接入，可离线生成 Markdown、JSON、图片与 ZIP 产物。
 - RAGFlow 客户端当前只承载配置与接口边界，不发起真实网络调用。
 - 所有密钥必须通过本地 `.env` 或部署环境变量提供。
+- v0.1 本地闭环依赖 Redis、API、Worker 和 Web 同时运行；完整服务组合验收需本机 Docker/Redis 可用。

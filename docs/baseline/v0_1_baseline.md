@@ -3,7 +3,7 @@
 ## 1. 文档信息
 
 - 版本：v0.1
-- 状态：draft
+- 状态：done
 - 创建时间：2026-06-15
 - 最后更新：2026-06-16
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
@@ -49,11 +49,11 @@
 
 | Feature | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | draft |
-| Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | draft |
-| Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | draft |
-| Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | draft |
-| Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | draft |
+| Feature 001 | `docs/feature/v0_1/feature_v0_1_001_document_persistence.md` | 建立数据模型、迁移和本地存储 | done |
+| Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | done |
+| Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | done |
+| Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | done |
+| Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | done |
 
 ## 8. 关键设计
 
@@ -113,3 +113,9 @@ GET  /api/artifacts/{id}/download
 ## 11. 后续建议
 
 闭环稳定后进入 v0.2，将标准化文档产物提交到 RAGFlow 并管理外部索引状态。
+
+## 12. v0.1 收口结论
+
+- 后端单元与集成测试、Ruff、Web 工作流验证脚本和 Web 构建已通过。
+- 使用用户提供的 Redis、SQLite、本地 API、Celery Worker 和 Vite Web 完成真实解析闭环验收。
+- Web 可展示已解析文档、Markdown 预览和产物下载项；v0.1 可提交给用户做 release 前确认。
