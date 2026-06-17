@@ -4,7 +4,7 @@
 
 - 版本：v0.2
 - 关联 baseline：`docs/baseline/v0_2_baseline.md`
-- 状态：draft
+- 状态：done
 - 创建时间：2026-06-17
 - 最后更新：2026-06-17
 
@@ -12,7 +12,7 @@
 
 | 类型 | 路径 | 状态 |
 | --- | --- | --- |
-| baseline | `docs/baseline/v0_2_baseline.md` | draft |
+| baseline | `docs/baseline/v0_2_baseline.md` | done |
 
 ## 3. Feature 信息
 
@@ -22,11 +22,11 @@
 | Feature 002 | `docs/feature/v0_2/feature_v0_2_002_kb_configuration_mapping.md` | 管理知识库配置和外部 ID 映射 | done |
 | Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | done |
 | Feature 004 | `docs/feature/v0_2/feature_v0_2_004_reindex_and_version_replace.md` | 支持重试、重新入库和版本替换 | done |
-| Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | draft |
+| Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | done |
 
 ## 4. Feature / Task / Status 映射
 
-下列 Task 和 Status 路径为 v0.2 推荐拆分。当前已完成 Task 001-014，后续 Task 015-018 仍需按推荐顺序生成，并补充逐 Task 的修改范围、禁止范围、测试命令和验收标准。
+下列 Task 和 Status 路径为 v0.2 推荐拆分。当前 Task 001-018 均已完成，并已生成对应 status 文档。
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -44,10 +44,10 @@
 | Feature 004 | Task 012 | `docs/task/v0_2/task_v0_2_012_reindex_operation.md` | `docs/status/v0_2/status_task_v0_2_012_reindex_operation.md` | done |
 | Feature 004 | Task 013 | `docs/task/v0_2/task_v0_2_013_document_version_replace.md` | `docs/status/v0_2/status_task_v0_2_013_document_version_replace.md` | done |
 | Feature 004 | Task 014 | `docs/task/v0_2/task_v0_2_014_reindex_replace_tests.md` | `docs/status/v0_2/status_task_v0_2_014_reindex_replace_tests.md` | done |
-| Feature 005 | Task 015 | `docs/task/v0_2/task_v0_2_015_indexing_api_contract.md` | `docs/status/v0_2/status_task_v0_2_015_indexing_api_contract.md` | 待创建 |
-| Feature 005 | Task 016 | `docs/task/v0_2/task_v0_2_016_web_indexing_status.md` | `docs/status/v0_2/status_task_v0_2_016_web_indexing_status.md` | 待创建 |
-| Feature 005 | Task 017 | `docs/task/v0_2/task_v0_2_017_ragflow_readme.md` | `docs/status/v0_2/status_task_v0_2_017_ragflow_readme.md` | 待创建 |
-| Feature 005 | Task 018 | `docs/task/v0_2/task_v0_2_018_v0_2_acceptance.md` | `docs/status/v0_2/status_task_v0_2_018_v0_2_acceptance.md` | 待创建 |
+| Feature 005 | Task 015 | `docs/task/v0_2/task_v0_2_015_indexing_api_contract.md` | `docs/status/v0_2/status_task_v0_2_015_indexing_api_contract.md` | done |
+| Feature 005 | Task 016 | `docs/task/v0_2/task_v0_2_016_web_indexing_status.md` | `docs/status/v0_2/status_task_v0_2_016_web_indexing_status.md` | done |
+| Feature 005 | Task 017 | `docs/task/v0_2/task_v0_2_017_ragflow_readme.md` | `docs/status/v0_2/status_task_v0_2_017_ragflow_readme.md` | done |
+| Feature 005 | Task 018 | `docs/task/v0_2/task_v0_2_018_v0_2_acceptance.md` | `docs/status/v0_2/status_task_v0_2_018_v0_2_acceptance.md` | done |
 
 ## 5. 推荐执行顺序
 
@@ -89,13 +89,13 @@ Feature 001 RAGFlow 客户端与错误边界
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 4 | 1 | 0 |
-| Task | 18 | 14 | 4 | 0 |
-| Status | 18 | 14 | 4 | 0 |
+| Feature | 5 | 5 | 0 | 0 |
+| Task | 18 | 18 | 0 | 0 |
+| Status | 18 | 18 | 0 | 0 |
 
 ## 8. 状态说明
 
-- Feature 001、Feature 002、Feature 003 和 Feature 004 已完成并生成 Task 001-014 的 status。
-- Task 001-014 已完成，Task 015-018 仍为推荐拆分；执行未创建 task 前必须先生成对应 task 并明确修改范围、测试命令和验收标准。
+- Feature 001、Feature 002、Feature 003、Feature 004 和 Feature 005 已完成并生成 Task 001-018 的 status。
+- Task 001-018 已完成，v0.2 baseline 已收口；后续 release 分支或发布动作需由用户明确确认。
 - v0.2 所有自动化测试必须使用 mock 或假客户端隔离真实 RAGFlow 服务。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。

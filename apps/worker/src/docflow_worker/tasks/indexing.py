@@ -41,6 +41,12 @@ def index_document_task(document_version_id: str) -> str:
     return record.id
 
 
+@celery_app.task(name="docflow.submit_indexing_record")
+def submit_indexing_record_task(indexing_record_id: str) -> str:
+    record = submit_existing_indexing_record(indexing_record_id)
+    return record.id
+
+
 @celery_app.task(name="docflow.sync_indexing_record")
 def sync_indexing_record_task(indexing_record_id: str) -> str:
     record = sync_indexing_record(indexing_record_id)
@@ -104,6 +110,32 @@ def retry_indexing_record(
 
     with session_factory() as session:
         record = prepare_indexing_retry(session, indexing_record_id)
+        return submit_indexing_record(
+            session,
+            record=record,
+            storage=storage,
+            client=client,
+            close_client=owns_client,
+        )
+
+
+def submit_existing_indexing_record(
+    indexing_record_id: str,
+    *,
+    session_factory: SessionFactory | None = None,
+    settings: Settings | None = None,
+    client: IndexingClient | None = None,
+) -> IndexingRecord:
+    settings = settings or get_settings()
+    session_factory = session_factory or get_session_factory(settings)
+    storage = LocalFileStorage(settings.storage_root)
+    owns_client = client is None
+    client = client or default_ragflow_client()
+
+    with session_factory() as session:
+        record = session.get(IndexingRecord, indexing_record_id)
+        if record is None:
+            raise IndexingWorkerError("indexing record not found")
         return submit_indexing_record(
             session,
             record=record,

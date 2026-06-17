@@ -393,10 +393,25 @@ h2 {
   gap: 8px;
 }
 
+.indexing-panel {
+  border-top: 0;
+}
+
 .job-actions {
   display: flex;
   gap: 12px;
   align-items: center;
+}
+
+.status-note {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #77837c;
+  font-size: 12px;
+}
+
+.error-text {
+  color: #7b2d20;
 }
 
 .artifacts {

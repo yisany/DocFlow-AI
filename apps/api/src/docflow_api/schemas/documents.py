@@ -63,6 +63,21 @@ class ParseJobResponse(BaseModel):
     updated_at: datetime
 
 
+class IndexingRecordResponse(BaseModel):
+    id: str
+    document_version_id: str
+    status: str
+    ragflow_dataset_id: str
+    ragflow_document_id: str | None = None
+    external_status: str | None = None
+    error_message: str | None = None
+    retry_count: int
+    is_current: bool
+    replaced_by_record_id: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
 class ArtifactResponse(BaseModel):
     id: str
     parse_job_id: str
