@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | Feature 001 | `docs/feature/v0_2/feature_v0_2_001_ragflow_client.md` | 实现 RAGFlow 客户端和错误边界 | done |
 | Feature 002 | `docs/feature/v0_2/feature_v0_2_002_kb_configuration_mapping.md` | 管理知识库配置和外部 ID 映射 | done |
-| Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | draft |
+| Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | done |
 | Feature 004 | `docs/feature/v0_2/feature_v0_2_004_reindex_and_version_replace.md` | 支持重试、重新入库和版本替换 | draft |
 | Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | draft |
 
@@ -36,10 +36,10 @@
 | Feature 002 | Task 004 | `docs/task/v0_2/task_v0_2_004_kb_settings.md` | `docs/status/v0_2/status_task_v0_2_004_kb_settings.md` | done |
 | Feature 002 | Task 005 | `docs/task/v0_2/task_v0_2_005_indexing_mapping_model.md` | `docs/status/v0_2/status_task_v0_2_005_indexing_mapping_model.md` | done |
 | Feature 002 | Task 006 | `docs/task/v0_2/task_v0_2_006_indexing_status_model.md` | `docs/status/v0_2/status_task_v0_2_006_indexing_status_model.md` | done |
-| Feature 003 | Task 007 | `docs/task/v0_2/task_v0_2_007_indexable_artifact_selection.md` | `docs/status/v0_2/status_task_v0_2_007_indexable_artifact_selection.md` | 待创建 |
-| Feature 003 | Task 008 | `docs/task/v0_2/task_v0_2_008_indexing_worker_task.md` | `docs/status/v0_2/status_task_v0_2_008_indexing_worker_task.md` | 待创建 |
-| Feature 003 | Task 009 | `docs/task/v0_2/task_v0_2_009_indexing_status_sync.md` | `docs/status/v0_2/status_task_v0_2_009_indexing_status_sync.md` | 待创建 |
-| Feature 003 | Task 010 | `docs/task/v0_2/task_v0_2_010_indexing_workflow_tests.md` | `docs/status/v0_2/status_task_v0_2_010_indexing_workflow_tests.md` | 待创建 |
+| Feature 003 | Task 007 | `docs/task/v0_2/task_v0_2_007_indexable_artifact_selection.md` | `docs/status/v0_2/status_task_v0_2_007_indexable_artifact_selection.md` | done |
+| Feature 003 | Task 008 | `docs/task/v0_2/task_v0_2_008_indexing_worker_task.md` | `docs/status/v0_2/status_task_v0_2_008_indexing_worker_task.md` | done |
+| Feature 003 | Task 009 | `docs/task/v0_2/task_v0_2_009_indexing_status_sync.md` | `docs/status/v0_2/status_task_v0_2_009_indexing_status_sync.md` | done |
+| Feature 003 | Task 010 | `docs/task/v0_2/task_v0_2_010_indexing_workflow_tests.md` | `docs/status/v0_2/status_task_v0_2_010_indexing_workflow_tests.md` | done |
 | Feature 004 | Task 011 | `docs/task/v0_2/task_v0_2_011_indexing_retry_policy.md` | `docs/status/v0_2/status_task_v0_2_011_indexing_retry_policy.md` | 待创建 |
 | Feature 004 | Task 012 | `docs/task/v0_2/task_v0_2_012_reindex_operation.md` | `docs/status/v0_2/status_task_v0_2_012_reindex_operation.md` | 待创建 |
 | Feature 004 | Task 013 | `docs/task/v0_2/task_v0_2_013_document_version_replace.md` | `docs/status/v0_2/status_task_v0_2_013_document_version_replace.md` | 待创建 |
@@ -89,13 +89,13 @@ Feature 001 RAGFlow 客户端与错误边界
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 2 | 3 | 0 |
-| Task | 18 | 6 | 12 | 0 |
-| Status | 18 | 6 | 12 | 0 |
+| Feature | 5 | 3 | 2 | 0 |
+| Task | 18 | 10 | 8 | 0 |
+| Status | 18 | 10 | 8 | 0 |
 
 ## 8. 状态说明
 
-- Feature 001 和 Feature 002 已完成并生成 Task 001-006 的 status。
-- Task 001-006 已完成，Task 007-018 仍为推荐拆分；执行未创建 task 前必须先生成对应 task 并明确修改范围、测试命令和验收标准。
+- Feature 001、Feature 002 和 Feature 003 已完成并生成 Task 001-010 的 status。
+- Task 001-010 已完成，Task 011-018 仍为推荐拆分；执行未创建 task 前必须先生成对应 task 并明确修改范围、测试命令和验收标准。
 - v0.2 所有自动化测试必须使用 mock 或假客户端隔离真实 RAGFlow 服务。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。

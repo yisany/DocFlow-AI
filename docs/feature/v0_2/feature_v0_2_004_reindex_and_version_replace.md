@@ -66,10 +66,10 @@ RAGFlow 旧文档处理策略由 task 根据实际 API 能力确认。若远端�
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 034 | `docs/task/v0_2/task_034_indexing_retry_policy.md` | 定义错误分类、重试条件和重试次数记录 | 待创建 |
-| Task 035 | `docs/task/v0_2/task_035_reindex_operation.md` | 实现失败记录重新入库和幂等保护 | 待创建 |
-| Task 036 | `docs/task/v0_2/task_036_document_version_replace.md` | 实现新版本入库后的旧版本替换策略 | 待创建 |
-| Task 037 | `docs/task/v0_2/task_037_reindex_replace_tests.md` | 覆盖重试、重复请求、替换成功和替换失败测试 | 待创建 |
+| Task 011 | `docs/task/v0_2/task_v0_2_011_indexing_retry_policy.md` | 定义错误分类、重试条件和重试次数记录 | 待创建 |
+| Task 012 | `docs/task/v0_2/task_v0_2_012_reindex_operation.md` | 实现失败记录重新入库和幂等保护 | 待创建 |
+| Task 013 | `docs/task/v0_2/task_v0_2_013_document_version_replace.md` | 实现新版本入库后的旧版本替换策略 | 待创建 |
+| Task 014 | `docs/task/v0_2/task_v0_2_014_reindex_replace_tests.md` | 覆盖重试、重复请求、替换成功和替换失败测试 | 待创建 |
 
 ## 9. 依赖关系
 
