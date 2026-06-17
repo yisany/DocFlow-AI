@@ -1,0 +1,166 @@
+from collections.abc import Callable
+from typing import Protocol
+
+from docflow_api.config import Settings, get_settings
+from docflow_api.db import IndexingRecord, get_session_factory
+from docflow_api.services.indexing_records import (
+    create_indexing_record,
+    require_default_dataset_id,
+    update_indexing_record_status,
+)
+from docflow_api.services.indexing_workflow import select_indexable_artifact
+from docflow_shared import IndexingStatus
+from docflow_storage import LocalFileStorage
+from ragflow_client import HttpxRagflowClient, RagflowClientError, RagflowSettings
+from sqlalchemy.orm import Session, sessionmaker
+
+from docflow_worker.celery_app import celery_app
+
+SessionFactory = sessionmaker[Session] | Callable[[], Session]
+
+
+class IndexingClient(Protocol):
+    def upload_document(self, dataset_id: str, file_path, **kwargs):
+        ...
+
+    def start_parsing(self, dataset_id: str) -> None:
+        ...
+
+    def get_document(self, document_id: str):
+        ...
+
+    def close(self) -> None:
+        ...
+
+
+@celery_app.task(name="docflow.index_document")
+def index_document_task(document_version_id: str) -> str:
+    record = process_document_indexing(document_version_id)
+    return record.id
+
+
+@celery_app.task(name="docflow.sync_indexing_record")
+def sync_indexing_record_task(indexing_record_id: str) -> str:
+    record = sync_indexing_record(indexing_record_id)
+    return record.id
+
+
+def process_document_indexing(
+    document_version_id: str,
+    *,
+    session_factory: SessionFactory | None = None,
+    settings: Settings | None = None,
+    client: IndexingClient | None = None,
+) -> IndexingRecord:
+    settings = settings or get_settings()
+    session_factory = session_factory or get_session_factory(settings)
+    storage = LocalFileStorage(settings.storage_root)
+    owns_client = client is None
+    client = client or default_ragflow_client()
+
+    with session_factory() as session:
+        dataset_id = require_default_dataset_id(settings)
+        record = create_indexing_record(
+            session,
+            document_version_id=document_version_id,
+            ragflow_dataset_id=dataset_id,
+            status=IndexingStatus.SUBMITTING,
+        )
+
+        try:
+            artifact_path = select_indexable_artifact(
+                session,
+                document_version_id=document_version_id,
+                storage=storage,
+            )
+            remote_document = client.upload_document(dataset_id, artifact_path)
+            client.start_parsing(dataset_id)
+            record = update_indexing_record_status(
+                session,
+                record.id,
+                status=IndexingStatus.PARSING,
+                ragflow_document_id=remote_document.id,
+                external_status=remote_document.status,
+                external_status_snapshot=document_snapshot(remote_document),
+            )
+            return record
+        except Exception as exc:
+            return update_indexing_record_status(
+                session,
+                record.id,
+                status=IndexingStatus.FAILED,
+                error_message=sanitize_indexing_error(exc),
+            )
+        finally:
+            if owns_client:
+                client.close()
+
+
+def sync_indexing_record(
+    indexing_record_id: str,
+    *,
+    session_factory: SessionFactory | None = None,
+    settings: Settings | None = None,
+    client: IndexingClient | None = None,
+) -> IndexingRecord:
+    settings = settings or get_settings()
+    session_factory = session_factory or get_session_factory(settings)
+    owns_client = client is None
+    client = client or default_ragflow_client()
+
+    with session_factory() as session:
+        record = session.get(IndexingRecord, indexing_record_id)
+        if record is None:
+            raise IndexingWorkerError("indexing record not found")
+        if not record.ragflow_document_id:
+            raise IndexingWorkerError("indexing record has no RAGFlow document id")
+
+        try:
+            remote_document = client.get_document(record.ragflow_document_id)
+            return update_indexing_record_status(
+                session,
+                record.id,
+                status=status_from_remote_document(remote_document.status),
+                external_status=remote_document.status,
+                external_status_snapshot=document_snapshot(remote_document),
+                error_message=(
+                    None if remote_document.status != "RED" else "RAGFlow document failed"
+                ),
+            )
+        finally:
+            if owns_client:
+                client.close()
+
+
+def status_from_remote_document(status: str) -> IndexingStatus:
+    if status == "GREEN":
+        return IndexingStatus.READY
+    if status == "RED":
+        return IndexingStatus.FAILED
+    return IndexingStatus.INDEXING
+
+
+def document_snapshot(document) -> dict:
+    return {
+        "id": document.id,
+        "name": document.name,
+        "status": document.status,
+        "chunk_count": document.chunk_count,
+        "progress": document.progress,
+    }
+
+
+def default_ragflow_client() -> HttpxRagflowClient:
+    return HttpxRagflowClient(RagflowSettings())
+
+
+def sanitize_indexing_error(exc: Exception) -> str:
+    if isinstance(exc, RagflowClientError):
+        message = str(exc)
+    else:
+        message = f"{type(exc).__name__}: {exc}"
+    return message[:500]
+
+
+class IndexingWorkerError(RuntimeError):
+    pass

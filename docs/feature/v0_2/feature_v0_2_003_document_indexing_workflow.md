@@ -4,7 +4,7 @@
 
 - 版本：v0.2
 - Feature 编号：003
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_2_baseline.md`
 - 关联 mapping：`docs/mapping/v0_2_mapping.md`
 - 推荐分支：`feature/v0.2_document_indexing_workflow`
@@ -66,10 +66,10 @@ parsed document version
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 030 | `docs/task/v0_2/task_030_indexable_artifact_selection.md` | 定义解析产物入库选择和前置校验 | 待创建 |
-| Task 031 | `docs/task/v0_2/task_031_indexing_worker_task.md` | 实现文档提交、外部 ID 保存和入库任务状态流转 | 待创建 |
-| Task 032 | `docs/task/v0_2/task_032_indexing_status_sync.md` | 实现远端状态查询、转换和本地同步 | 待创建 |
-| Task 033 | `docs/task/v0_2/task_033_indexing_workflow_tests.md` | 补充假 RAGFlow 客户端驱动的流程测试 | 待创建 |
+| Task 007 | `docs/task/v0_2/task_v0_2_007_indexable_artifact_selection.md` | 定义解析产物入库选择和前置校验 | done |
+| Task 008 | `docs/task/v0_2/task_v0_2_008_indexing_worker_task.md` | 实现文档提交、外部 ID 保存和入库任务状态流转 | done |
+| Task 009 | `docs/task/v0_2/task_v0_2_009_indexing_status_sync.md` | 实现远端状态查询、转换和本地同步 | done |
+| Task 010 | `docs/task/v0_2/task_v0_2_010_indexing_workflow_tests.md` | 补充假 RAGFlow 客户端驱动的流程测试 | done |
 
 ## 9. 依赖关系
 
