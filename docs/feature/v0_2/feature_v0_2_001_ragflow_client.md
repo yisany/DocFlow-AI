@@ -4,7 +4,7 @@
 
 - 版本：v0.2
 - Feature 编号：001
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_2_baseline.md`
 - 关联 mapping：`docs/mapping/v0_2_mapping.md`
 - 推荐分支：`feature/v0.2_ragflow_client`
@@ -62,9 +62,9 @@ RagflowSettings
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 024 | `docs/task/v0_2/task_024_ragflow_settings_and_errors.md` | 定义 RAGFlow 配置、错误类型和客户端协议 | 待创建 |
-| Task 025 | `docs/task/v0_2/task_025_ragflow_http_client.md` | 实现 HTTP 客户端请求封装、鉴权、超时和响应解析 | 待创建 |
-| Task 026 | `docs/task/v0_2/task_026_ragflow_client_tests.md` | 使用假传输层覆盖成功、错误和无效响应场景 | 待创建 |
+| Task 001 | `docs/task/v0_2/task_v0_2_001_ragflow_settings_and_errors.md` | 定义 RAGFlow 配置、错误类型和客户端协议 | done |
+| Task 002 | `docs/task/v0_2/task_v0_2_002_ragflow_http_client.md` | 实现 HTTP 客户端请求封装、鉴权、超时和响应解析 | done |
+| Task 003 | `docs/task/v0_2/task_v0_2_003_ragflow_client_tests.md` | 使用假传输层覆盖成功、错误和无效响应场景 | done |
 
 ## 9. 依赖关系
 
