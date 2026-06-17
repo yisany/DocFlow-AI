@@ -4,7 +4,7 @@
 
 - 版本：v0.2
 - Feature 编号：002
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_2_baseline.md`
 - 关联 mapping：`docs/mapping/v0_2_mapping.md`
 - 推荐分支：`feature/v0.2_kb_configuration_mapping`
@@ -65,9 +65,9 @@ indexing_records
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 027 | `docs/task/v0_2/task_027_kb_settings.md` | 增加默认知识库配置读取、校验和示例环境变量 | 待创建 |
-| Task 028 | `docs/task/v0_2/task_028_indexing_mapping_model.md` | 新增外部 ID 映射模型和迁移 | 待创建 |
-| Task 029 | `docs/task/v0_2/task_029_indexing_status_model.md` | 定义内部入库状态、状态转换和数据访问测试 | 待创建 |
+| Task 004 | `docs/task/v0_2/task_v0_2_004_kb_settings.md` | 增加默认知识库配置读取、校验和示例环境变量 | done |
+| Task 005 | `docs/task/v0_2/task_v0_2_005_indexing_mapping_model.md` | 新增外部 ID 映射模型和迁移 | done |
+| Task 006 | `docs/task/v0_2/task_v0_2_006_indexing_status_model.md` | 定义内部入库状态、状态转换和数据访问测试 | done |
 
 ## 9. 依赖关系
 

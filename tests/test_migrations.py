@@ -16,6 +16,7 @@ def test_initial_migration_upgrades_empty_sqlite_database(tmp_path) -> None:
     assert {
         "documents",
         "document_versions",
+        "indexing_records",
         "parse_jobs",
         "parse_artifacts",
     }.issubset(set(inspector.get_table_names()))

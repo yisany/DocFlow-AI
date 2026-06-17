@@ -10,6 +10,16 @@ class JobStatus(StrEnum):
     FAILED = "failed"
 
 
+class IndexingStatus(StrEnum):
+    PENDING = "pending"
+    SUBMITTING = "submitting"
+    PARSING = "parsing"
+    INDEXING = "indexing"
+    READY = "ready"
+    FAILED = "failed"
+    SUPERSEDED = "superseded"
+
+
 class DocumentStatus(StrEnum):
     UPLOADED = "uploaded"
     PARSING = "parsing"

@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     storage_root: Path = Path("storage")
     max_upload_bytes: int = 25 * 1024 * 1024
+    ragflow_default_dataset_id: str = ""
 
 
 @lru_cache
