@@ -6,6 +6,7 @@ from docflow_api.db import DocumentVersion, ParseArtifact, ParseJob, get_session
 from docflow_shared import ArtifactKind, DocumentStatus, JobStatus
 from docflow_storage import LocalFileStorage
 from document_parser import ParseOptions, ParseResult
+from docx_parser.pipeline.processors.llm_rewriter import load_llm_enabled
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
@@ -56,7 +57,11 @@ def process_parse_job(
             result = parser.parse(
                 source_path,
                 output_dir,
-                options or ParseOptions(title=job.document_version.document.title),
+                options
+                or ParseOptions(
+                    title=job.document_version.document.title,
+                    use_llm=load_llm_enabled(),
+                ),
             )
             replace_artifacts(session, job, result, storage)
             job.status = JobStatus.PARSED

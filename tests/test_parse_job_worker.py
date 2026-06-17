@@ -13,10 +13,14 @@ class FakeParser:
     parser_id = "fake-docx"
     supported_extensions = frozenset({".docx"})
 
+    def __init__(self) -> None:
+        self.last_options: ParseOptions | None = None
+
     def supports(self, source_path: Path) -> bool:
         return source_path.suffix.lower() == ".docx"
 
     def parse(self, source_path: Path, output_dir: Path, options: ParseOptions) -> ParseResult:
+        self.last_options = options
         output_dir.mkdir(parents=True, exist_ok=True)
         markdown = output_dir / "manual.md"
         markdown.write_text("# Parsed", encoding="utf-8")
@@ -48,13 +52,17 @@ def test_process_parse_job_marks_job_parsed_and_registers_artifacts(tmp_path: Pa
     session_factory = create_session_factory()
     settings = Settings(storage_root=tmp_path, _env_file=None)
     job_id = seed_parse_job(session_factory, tmp_path)
+    parser = FakeParser()
 
     process_parse_job(
         job_id,
         session_factory=session_factory,
         settings=settings,
-        registry=FakeRegistry(FakeParser()),
+        registry=FakeRegistry(parser),
     )
+
+    assert parser.last_options is not None
+    assert parser.last_options.use_llm is False
 
     with session_factory() as session:
         job = session.get(ParseJob, job_id)
@@ -70,6 +78,24 @@ def test_process_parse_job_marks_job_parsed_and_registers_artifacts(tmp_path: Pa
             artifact.storage_key.startswith(f"parse_jobs/{job_id}/")
             for artifact in job.artifacts
         )
+
+
+def test_process_parse_job_enables_llm_from_environment(tmp_path: Path, monkeypatch) -> None:
+    session_factory = create_session_factory()
+    settings = Settings(storage_root=tmp_path, _env_file=None)
+    job_id = seed_parse_job(session_factory, tmp_path)
+    parser = FakeParser()
+    monkeypatch.setenv("LLM_ENABLE", "True")
+
+    process_parse_job(
+        job_id,
+        session_factory=session_factory,
+        settings=settings,
+        registry=FakeRegistry(parser),
+    )
+
+    assert parser.last_options is not None
+    assert parser.last_options.use_llm is True
 
 
 def test_process_parse_job_marks_job_failed_with_sanitized_error(tmp_path: Path) -> None:
