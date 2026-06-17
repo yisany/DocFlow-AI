@@ -149,12 +149,11 @@ def call_llm(
 
 
 def load_llm_settings(env_file: Path | None = Path(".env")) -> LlmSettings:
-    values = {}
-    if env_file and env_file.exists():
-        values.update(read_env_file(env_file))
-    values.update({key: value for key, value in os.environ.items() if key.startswith("LLM_")})
+    values = load_llm_env_values(env_file)
 
-    provider = get_required_llm_value(values, "LLM_PROVIDER", default="custom").lower()
+    provider = get_required_llm_value(values, "LLM_PROVIDER").lower()
+    if provider != "deepseek":
+        raise ValueError("LLM_PROVIDER 当前仅支持 deepseek")
     base_url = get_required_llm_value(values, "LLM_BASE_URL")
     model = get_required_llm_value(values, "LLM_MODEL")
     api_key = get_required_llm_value(values, "LLM_API_KEY")
@@ -166,10 +165,36 @@ def load_llm_settings(env_file: Path | None = Path(".env")) -> LlmSettings:
     )
 
 
+def load_llm_enabled(env_file: Path | None = Path(".env")) -> bool:
+    values = load_llm_env_values(env_file)
+    return parse_bool(values.get("LLM_ENABLE"), default=False)
+
+
+def load_llm_env_values(env_file: Path | None = Path(".env")) -> dict[str, str]:
+    values = {}
+    if env_file and env_file.exists():
+        values.update(read_env_file(env_file))
+    values.update({key: value for key, value in os.environ.items() if key.startswith("LLM_")})
+    return values
+
+
+def parse_bool(value: str | None, *, default: bool = False) -> bool:
+    if value is None or not value.strip():
+        return default
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "y", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "n", "off"}:
+        return False
+    raise ValueError("LLM_ENABLE 必须为 True 或 False")
+
+
 def get_required_llm_value(values: dict[str, str], key: str, default: str | None = None) -> str:
     value = values.get(key, default)
     if value is None or not value.strip():
-        raise ValueError("LLM 配置不完整：LLM_BASE_URL、LLM_MODEL、LLM_API_KEY 均不能为空")
+        raise ValueError(
+            "LLM 配置不完整：LLM_PROVIDER、LLM_BASE_URL、LLM_MODEL、LLM_API_KEY 均不能为空"
+        )
     return value.strip()
 
 

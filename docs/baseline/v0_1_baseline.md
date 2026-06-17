@@ -5,7 +5,7 @@
 - 版本：v0.1
 - 状态：done
 - 创建时间：2026-06-15
-- 最后更新：2026-06-16
+- 最后更新：2026-06-17
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
 
 ## 2. 版本目标
@@ -22,6 +22,7 @@
 - 初版使用 SQLite，通过 SQLAlchemy 和 Alembic 管理访问与迁移。
 - 提供安全的本地文件存储适配器和上传校验。
 - API 创建解析任务，Worker 通过解析器协议异步执行转换。
+- 通过 `LLM_ENABLE` 控制是否启用 LLM 解析；启用时必须提供 deepseek 相关配置。
 - 实现任务状态流转、失败原因、幂等和受控重试。
 - 提供文档上传、列表、详情、解析、任务查询、产物列表和下载 API。
 - 将现有 Web 原型接入真实 API，支持上传、进度、预览、下载、失败展示和重试。
@@ -54,6 +55,7 @@
 | Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | done |
 | Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | done |
 | Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | done |
+| Feature 006 | `docs/feature/v0_1/feature_v0_1_006_llm_parse_config.md` | 通过环境变量控制 LLM 解析和 deepseek 配置校验 | done |
 
 ## 8. 关键设计
 
@@ -101,6 +103,8 @@ GET  /api/artifacts/{id}/download
 - 用户可预览 Markdown，并下载 ZIP 或单项产物。
 - 重复请求和失败重试不会产生不可控的重复任务或错误覆盖。
 - 后端测试、Ruff 检查和前端构建通过。
+- `.env.example` 提供默认关闭的 `LLM_ENABLE=False`；设置为 `True` 后，缺少 `LLM_PROVIDER`、`LLM_BASE_URL`、`LLM_MODEL` 或 `LLM_API_KEY` 会阻止 LLM 解析成功。
+- v0.1 的 LLM provider 仅支持 `deepseek`，其他 provider 必须明确报错。
 
 ## 10. 风险与限制
 
@@ -109,6 +113,7 @@ GET  /api/artifacts/{id}/download
 - 本地存储只适合单机或共享卷部署。
 - 大文件上传、长任务和浏览器轮询需要设置明确限制。
 - 解析进度可能只能提供阶段级信息，无法保证精确百分比。
+- LLM 解析依赖外部模型服务，默认关闭；启用后任务成功率受本地密钥、网络和 deepseek 服务可用性影响。
 
 ## 11. 后续建议
 

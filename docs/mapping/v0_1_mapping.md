@@ -6,7 +6,7 @@
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
 - 状态：done
 - 创建时间：2026-06-15
-- 最后更新：2026-06-15
+- 最后更新：2026-06-17
 
 ## 2. Baseline 信息
 
@@ -23,10 +23,11 @@
 | Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | done |
 | Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | done |
 | Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | done |
+| Feature 006 | `docs/feature/v0_1/feature_v0_1_006_llm_parse_config.md` | 通过环境变量控制 LLM 解析和 deepseek 配置校验 | done |
 
 ## 4. Feature / Task / Status 映射
 
-下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001、Feature 002、Feature 003、Feature 004 和 Feature 005 的 Task 与 Status 已生成。
+下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001、Feature 002、Feature 003、Feature 004、Feature 005 和 Feature 006 的 Task 与 Status 已生成。
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -52,6 +53,7 @@
 | Feature 005 | Task 020 | `docs/task/v0_1/task_020_web_workflow_tests.md` | `docs/status/v0_1/status_task_020_web_workflow_tests.md` | done |
 | Feature 005 | Task 021 | `docs/task/v0_1/task_021_full_parse_workflow_acceptance.md` | `docs/status/v0_1/status_task_021_full_parse_workflow_acceptance.md` | done |
 | Feature 005 | Task 022 | `docs/task/v0_1/task_022_v0_1_documentation_closeout.md` | `docs/status/v0_1/status_task_022_v0_1_documentation_closeout.md` | done |
+| Feature 006 | Task 023 | `docs/task/v0_1/task_023_llm_parse_config.md` | `docs/status/v0_1/status_task_023_llm_parse_config.md` | done |
 
 ## 5. 推荐执行顺序
 
@@ -77,6 +79,7 @@
 20. Task 020：补充 Web 关键流程测试。
 21. Task 021：执行真实服务组合的完整解析闭环验收。
 22. Task 022：更新运行文档并完成 v0.1 收口记录。
+23. Task 023：新增 LLM_ENABLE 开关、deepseek 配置校验和 Worker 传参。
 
 ## 6. 跨 Feature 依赖
 
@@ -86,6 +89,7 @@ Feature 001 文档持久化与本地存储
   -> Feature 003 文档管理 API
   -> Feature 004 Web 文档工作台
   -> Feature 005 解析闭环验收
+  -> Feature 006 LLM 解析配置开关
 ```
 
 - Feature 003 的上传、列表和详情契约可在 Feature 002 后半段并行开发，但解析创建和真实状态查询依赖 Feature 002。
@@ -96,14 +100,15 @@ Feature 001 文档持久化与本地存储
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 5 | 0 | 0 |
-| Task | 22 | 22 | 0 | 0 |
-| Status | 22 | 22 | 0 | 0 |
+| Feature | 6 | 6 | 0 | 0 |
+| Task | 23 | 23 | 0 | 0 |
+| Status | 23 | 23 | 0 | 0 |
 
 ## 8. 状态说明
 
-- Baseline、Feature 001-005 均已标记为 `done`。
+- Baseline、Feature 001-006 均已标记为 `done`。
 - Feature 001 的 Task 001-004、Feature 002 的 Task 005-008、Feature 003 的 Task 009-013、Feature 004 的 Task 014-018 和 Feature 005 的 Task 019-022 已完成并生成 status。
+- Feature 006 的 Task 023 已完成并生成 status，用于记录 LLM 解析配置开关和 deepseek 校验。
 - 用户确认 Feature 拆分后，应按推荐顺序生成 Task 文档，补充逐 Task 的修改范围、禁止范围、测试命令和验收标准。
 - Feature 005 只负责集成验收和版本收口，不应承载前置 Feature 未完成的主体开发。
 - v0.1 可提交给用户做 release 前确认；是否创建 release 分支仍需用户明确指令。

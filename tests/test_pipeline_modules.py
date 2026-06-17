@@ -33,6 +33,7 @@ from docx_parser.pipeline.processors.llm_rewriter import (
     build_quality_review_prompt,
     build_repair_prompt,
     build_semantic_rewrite_prompt,
+    load_llm_enabled,
     load_llm_settings,
     parse_quality_review_json,
     rewrite_with_llm,
@@ -137,10 +138,23 @@ class PipelineModulesTest(TestCase):
 
         self.assertIsNone(rewritten)
 
+    def test_load_llm_enabled_defaults_to_false_and_accepts_true(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertFalse(load_llm_enabled(env_file=None))
+
+        with patch.dict("os.environ", {"LLM_ENABLE": "True"}, clear=True):
+            self.assertTrue(load_llm_enabled(env_file=None))
+
+    def test_load_llm_enabled_rejects_invalid_value(self):
+        with patch.dict("os.environ", {"LLM_ENABLE": "maybe"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "LLM_ENABLE"):
+                load_llm_enabled(env_file=None)
+
     def test_load_llm_settings_uses_explicit_values_from_env_file(self):
         with TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"
             env_file.write_text(
+                "LLM_ENABLE=True\n"
                 "LLM_PROVIDER=deepseek\n"
                 "LLM_BASE_URL=https://api.deepseek.com\n"
                 "LLM_MODEL=deepseek-chat\n"
@@ -160,6 +174,7 @@ class PipelineModulesTest(TestCase):
         with TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"
             env_file.write_text(
+                "LLM_ENABLE=True\n"
                 "LLM_PROVIDER=deepseek\n"
                 "LLM_API_KEY=file-key\n"
                 "LLM_BASE_URL=https://api.deepseek.com\n"
@@ -184,17 +199,56 @@ class PipelineModulesTest(TestCase):
 
     def test_load_llm_settings_requires_base_url_model_and_api_key(self):
         missing_cases = [
-            {"LLM_MODEL": "model", "LLM_API_KEY": "key"},
-            {"LLM_BASE_URL": "https://llm.example.test/v1", "LLM_API_KEY": "key"},
-            {"LLM_BASE_URL": "https://llm.example.test/v1", "LLM_MODEL": "model"},
-            {"LLM_BASE_URL": "", "LLM_MODEL": "model", "LLM_API_KEY": "key"},
+            {"LLM_ENABLE": "True", "LLM_MODEL": "model", "LLM_API_KEY": "key"},
+            {
+                "LLM_ENABLE": "True",
+                "LLM_PROVIDER": "deepseek",
+                "LLM_MODEL": "model",
+                "LLM_API_KEY": "key",
+            },
+            {
+                "LLM_ENABLE": "True",
+                "LLM_PROVIDER": "deepseek",
+                "LLM_BASE_URL": "https://llm.example.test/v1",
+                "LLM_API_KEY": "key",
+            },
+            {
+                "LLM_ENABLE": "True",
+                "LLM_PROVIDER": "deepseek",
+                "LLM_BASE_URL": "https://llm.example.test/v1",
+                "LLM_MODEL": "model",
+            },
+            {
+                "LLM_ENABLE": "True",
+                "LLM_PROVIDER": "deepseek",
+                "LLM_BASE_URL": "",
+                "LLM_MODEL": "model",
+                "LLM_API_KEY": "key",
+            },
         ]
 
         for env in missing_cases:
             with self.subTest(env=env):
                 with patch.dict("os.environ", env, clear=True):
-                    with self.assertRaisesRegex(ValueError, "LLM_BASE_URL、LLM_MODEL、LLM_API_KEY"):
+                    with self.assertRaisesRegex(
+                        ValueError, "LLM_PROVIDER、LLM_BASE_URL、LLM_MODEL、LLM_API_KEY"
+                    ):
                         load_llm_settings(env_file=None)
+
+    def test_load_llm_settings_only_supports_deepseek_provider(self):
+        with patch.dict(
+            "os.environ",
+            {
+                "LLM_ENABLE": "True",
+                "LLM_PROVIDER": "custom",
+                "LLM_BASE_URL": "https://llm.example.test/v1",
+                "LLM_MODEL": "model",
+                "LLM_API_KEY": "key",
+            },
+            clear=True,
+        ):
+            with self.assertRaisesRegex(ValueError, "仅支持 deepseek"):
+                load_llm_settings(env_file=None)
 
     def test_rewrite_with_llm_uses_openai_sdk_client(self):
         rewrite_response = SimpleNamespace(
@@ -217,6 +271,7 @@ class PipelineModulesTest(TestCase):
             patch.dict(
                 "os.environ",
                 {
+                    "LLM_ENABLE": "True",
                     "LLM_PROVIDER": "deepseek",
                     "LLM_BASE_URL": "https://api.deepseek.com",
                     "LLM_MODEL": "deepseek-chat",
@@ -284,6 +339,7 @@ class PipelineModulesTest(TestCase):
             patch.dict(
                 "os.environ",
                 {
+                    "LLM_ENABLE": "True",
                     "LLM_PROVIDER": "deepseek",
                     "LLM_BASE_URL": "https://api.deepseek.com",
                     "LLM_MODEL": "deepseek-chat",
@@ -319,6 +375,7 @@ class PipelineModulesTest(TestCase):
             patch.dict(
                 "os.environ",
                 {
+                    "LLM_ENABLE": "True",
                     "LLM_PROVIDER": "deepseek",
                     "LLM_BASE_URL": "https://api.deepseek.com",
                     "LLM_MODEL": "deepseek-chat",
