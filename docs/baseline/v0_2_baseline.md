@@ -5,8 +5,8 @@
 - 版本：v0.2
 - 状态：draft
 - 创建时间：2026-06-15
-- 最后更新：2026-06-15
-- 关联 mapping：`docs/mapping/v0_2_mapping.md`（待创建）
+- 最后更新：2026-06-17
+- 关联 mapping：`docs/mapping/v0_2_mapping.md`
 
 ## 2. 版本目标
 
@@ -47,11 +47,11 @@
 
 | Feature | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_2/feature_v0_2_001_ragflow_client.md` | 实现 RAGFlow 客户端和错误边界 | 待创建 |
-| Feature 002 | `docs/feature/v0_2/feature_v0_2_002_kb_configuration_mapping.md` | 管理知识库配置和外部 ID 映射 | 待创建 |
-| Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | 待创建 |
-| Feature 004 | `docs/feature/v0_2/feature_v0_2_004_reindex_and_version_replace.md` | 支持重试、重新入库和版本替换 | 待创建 |
-| Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | 待创建 |
+| Feature 001 | `docs/feature/v0_2/feature_v0_2_001_ragflow_client.md` | 实现 RAGFlow 客户端和错误边界 | draft |
+| Feature 002 | `docs/feature/v0_2/feature_v0_2_002_kb_configuration_mapping.md` | 管理知识库配置和外部 ID 映射 | draft |
+| Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | draft |
+| Feature 004 | `docs/feature/v0_2/feature_v0_2_004_reindex_and_version_replace.md` | 支持重试、重新入库和版本替换 | draft |
+| Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | draft |
 
 ## 8. 关键设计
 

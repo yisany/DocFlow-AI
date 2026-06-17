@@ -70,6 +70,7 @@ tests/                     后端测试
 8. 只做 task 要求的最小变更；不擅自扩大范围、重构无关模块、改变公共接口或数据格式。
 9. 完成 task 后必须生成或更新对应 status 文档，真实记录变更、测试结果、验收对照、风险、遗留问题和分支状态。
 10. 不得伪造测试结果，不得跳过失败测试后声称完成。
+11. 本项目 `docs/task/v*` 下的 task 编号必须按版本目录从 `001` 重新计数；task 文件必须命名为 `task_$version_$no_$desc.md`，例如 `task_v0_2_001_xxx.md`。创建或映射新版本 task 时，不得沿用上一版本的连续编号，除非用户先明确修改项目编号策略。
 
 历史任务如仍使用 `tasks/` 目录或全局 Task 编号，应保持编号连续；新版本、新功能优先使用 `docs/baseline/`、`docs/feature/`、`docs/task/`、`docs/status/`、`docs/mapping/`。
 
