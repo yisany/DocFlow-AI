@@ -18,7 +18,7 @@
 
 | Feature | Feature 文档 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_2/feature_v0_2_001_ragflow_client.md` | 实现 RAGFlow 客户端和错误边界 | draft |
+| Feature 001 | `docs/feature/v0_2/feature_v0_2_001_ragflow_client.md` | 实现 RAGFlow 客户端和错误边界 | done |
 | Feature 002 | `docs/feature/v0_2/feature_v0_2_002_kb_configuration_mapping.md` | 管理知识库配置和外部 ID 映射 | draft |
 | Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | draft |
 | Feature 004 | `docs/feature/v0_2/feature_v0_2_004_reindex_and_version_replace.md` | 支持重试、重新入库和版本替换 | draft |
@@ -30,9 +30,9 @@
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
-| Feature 001 | Task 001 | `docs/task/v0_2/task_v0_2_001_ragflow_settings_and_errors.md` | `docs/status/v0_2/status_task_v0_2_001_ragflow_settings_and_errors.md` | Task 已创建，Status 待创建 |
-| Feature 001 | Task 002 | `docs/task/v0_2/task_v0_2_002_ragflow_http_client.md` | `docs/status/v0_2/status_task_v0_2_002_ragflow_http_client.md` | Task 已创建，Status 待创建 |
-| Feature 001 | Task 003 | `docs/task/v0_2/task_v0_2_003_ragflow_client_tests.md` | `docs/status/v0_2/status_task_v0_2_003_ragflow_client_tests.md` | Task 已创建，Status 待创建 |
+| Feature 001 | Task 001 | `docs/task/v0_2/task_v0_2_001_ragflow_settings_and_errors.md` | `docs/status/v0_2/status_task_v0_2_001_ragflow_settings_and_errors.md` | done |
+| Feature 001 | Task 002 | `docs/task/v0_2/task_v0_2_002_ragflow_http_client.md` | `docs/status/v0_2/status_task_v0_2_002_ragflow_http_client.md` | done |
+| Feature 001 | Task 003 | `docs/task/v0_2/task_v0_2_003_ragflow_client_tests.md` | `docs/status/v0_2/status_task_v0_2_003_ragflow_client_tests.md` | done |
 | Feature 002 | Task 004 | `docs/task/v0_2/task_v0_2_004_kb_settings.md` | `docs/status/v0_2/status_task_v0_2_004_kb_settings.md` | 待创建 |
 | Feature 002 | Task 005 | `docs/task/v0_2/task_v0_2_005_indexing_mapping_model.md` | `docs/status/v0_2/status_task_v0_2_005_indexing_mapping_model.md` | 待创建 |
 | Feature 002 | Task 006 | `docs/task/v0_2/task_v0_2_006_indexing_status_model.md` | `docs/status/v0_2/status_task_v0_2_006_indexing_status_model.md` | 待创建 |
@@ -89,13 +89,13 @@ Feature 001 RAGFlow 客户端与错误边界
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 0 | 5 | 0 |
-| Task | 18 | 0 | 18 | 0 |
-| Status | 18 | 0 | 18 | 0 |
+| Feature | 5 | 1 | 4 | 0 |
+| Task | 18 | 3 | 15 | 0 |
+| Status | 18 | 3 | 15 | 0 |
 
 ## 8. 状态说明
 
-- Baseline 和 Feature 001-005 当前均为 `draft`，等待用户确认后可标记为 `ready`。
-- Task 001-003 已创建，Task 004-018 仍为推荐拆分；执行未创建 task 前必须先生成对应 task 并明确修改范围、测试命令和验收标准。
+- Feature 001 已完成并生成 Task 001-003 的 status；Baseline 和 Feature 002-005 当前仍为 `draft`。
+- Task 001-003 已完成，Task 004-018 仍为推荐拆分；执行未创建 task 前必须先生成对应 task 并明确修改范围、测试命令和验收标准。
 - v0.2 所有自动化测试必须使用 mock 或假客户端隔离真实 RAGFlow 服务。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。
