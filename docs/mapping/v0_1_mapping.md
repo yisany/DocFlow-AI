@@ -4,7 +4,7 @@
 
 - 版本：v0.1
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
-- 状态：draft
+- 状态：done
 - 创建时间：2026-06-15
 - 最后更新：2026-06-15
 
@@ -12,7 +12,7 @@
 
 | 类型 | 路径 | 状态 |
 | --- | --- | --- |
-| baseline | `docs/baseline/v0_1_baseline.md` | draft |
+| baseline | `docs/baseline/v0_1_baseline.md` | done |
 
 ## 3. Feature 信息
 
@@ -22,11 +22,11 @@
 | Feature 002 | `docs/feature/v0_1/feature_v0_1_002_async_parse_jobs.md` | 实现异步解析、状态流转、幂等和重试 | done |
 | Feature 003 | `docs/feature/v0_1/feature_v0_1_003_document_management_api.md` | 提供文档、任务和产物 HTTP 契约 | done |
 | Feature 004 | `docs/feature/v0_1/feature_v0_1_004_web_document_workspace.md` | 接入上传、列表、预览、下载和重试界面 | done |
-| Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | draft |
+| Feature 005 | `docs/feature/v0_1/feature_v0_1_005_parse_workflow_acceptance.md` | 完成前后端闭环测试和版本验收 | done |
 
 ## 4. Feature / Task / Status 映射
 
-下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001、Feature 002、Feature 003 和 Feature 004 的 Task 与 Status 已生成。
+下列 Task 和 Status 路径用于跟踪 v0.1 执行状态，Feature 001、Feature 002、Feature 003、Feature 004 和 Feature 005 的 Task 与 Status 已生成。
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -48,10 +48,10 @@
 | Feature 004 | Task 016 | `docs/task/v0_1/task_016_web_parse_job_polling.md` | `docs/status/v0_1/status_task_016_web_parse_job_polling.md` | done |
 | Feature 004 | Task 017 | `docs/task/v0_1/task_017_web_artifact_preview.md` | `docs/status/v0_1/status_task_017_web_artifact_preview.md` | done |
 | Feature 004 | Task 018 | `docs/task/v0_1/task_018_web_state_and_accessibility.md` | `docs/status/v0_1/status_task_018_web_state_and_accessibility.md` | done |
-| Feature 005 | Task 019 | `docs/task/v0_1/task_019_backend_integration_tests.md` | `docs/status/v0_1/status_task_019_backend_integration_tests.md` | 待创建 |
-| Feature 005 | Task 020 | `docs/task/v0_1/task_020_web_workflow_tests.md` | `docs/status/v0_1/status_task_020_web_workflow_tests.md` | 待创建 |
-| Feature 005 | Task 021 | `docs/task/v0_1/task_021_full_parse_workflow_acceptance.md` | `docs/status/v0_1/status_task_021_full_parse_workflow_acceptance.md` | 待创建 |
-| Feature 005 | Task 022 | `docs/task/v0_1/task_022_v0_1_documentation_closeout.md` | `docs/status/v0_1/status_task_022_v0_1_documentation_closeout.md` | 待创建 |
+| Feature 005 | Task 019 | `docs/task/v0_1/task_019_backend_integration_tests.md` | `docs/status/v0_1/status_task_019_backend_integration_tests.md` | done |
+| Feature 005 | Task 020 | `docs/task/v0_1/task_020_web_workflow_tests.md` | `docs/status/v0_1/status_task_020_web_workflow_tests.md` | done |
+| Feature 005 | Task 021 | `docs/task/v0_1/task_021_full_parse_workflow_acceptance.md` | `docs/status/v0_1/status_task_021_full_parse_workflow_acceptance.md` | done |
+| Feature 005 | Task 022 | `docs/task/v0_1/task_022_v0_1_documentation_closeout.md` | `docs/status/v0_1/status_task_022_v0_1_documentation_closeout.md` | done |
 
 ## 5. 推荐执行顺序
 
@@ -96,14 +96,15 @@ Feature 001 文档持久化与本地存储
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 4 | 1 | 0 |
-| Task | 22 | 18 | 4 | 0 |
-| Status | 22 | 18 | 4 | 0 |
+| Feature | 5 | 5 | 0 | 0 |
+| Task | 22 | 22 | 0 | 0 |
+| Status | 22 | 22 | 0 | 0 |
 
 ## 8. 状态说明
 
-- Baseline 保持 `draft`，Feature 001、Feature 002、Feature 003 和 Feature 004 已标记为 `done`，其余 Feature 保持 `draft`。
-- Feature 001 的 Task 001-004、Feature 002 的 Task 005-008、Feature 003 的 Task 009-013 和 Feature 004 的 Task 014-018 已完成并生成 status，其余 Task 尚未生成。
+- Baseline、Feature 001-005 均已标记为 `done`。
+- Feature 001 的 Task 001-004、Feature 002 的 Task 005-008、Feature 003 的 Task 009-013、Feature 004 的 Task 014-018 和 Feature 005 的 Task 019-022 已完成并生成 status。
 - 用户确认 Feature 拆分后，应按推荐顺序生成 Task 文档，补充逐 Task 的修改范围、禁止范围、测试命令和验收标准。
 - Feature 005 只负责集成验收和版本收口，不应承载前置 Feature 未完成的主体开发。
+- v0.1 可提交给用户做 release 前确认；是否创建 release 分支仍需用户明确指令。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。

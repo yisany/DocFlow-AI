@@ -4,7 +4,7 @@
 
 - 版本：v0.1
 - Feature 编号：005
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_1_baseline.md`
 - 关联 mapping：`docs/mapping/v0_1_mapping.md`
 - 推荐分支：`feature/v0.1_parse_workflow_acceptance`
@@ -65,10 +65,10 @@ unit and contract checks
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 019 | `docs/task/v0_1/task_019_backend_integration_tests.md` | 覆盖持久化、任务和 API 集成路径 | 待创建 |
-| Task 020 | `docs/task/v0_1/task_020_web_workflow_tests.md` | 覆盖 Web 关键用户流程 | 待创建 |
-| Task 021 | `docs/task/v0_1/task_021_full_parse_workflow_acceptance.md` | 执行真实服务组合的闭环验收 | 待创建 |
-| Task 022 | `docs/task/v0_1/task_022_v0_1_documentation_closeout.md` | 更新运行文档并形成版本结论 | 待创建 |
+| Task 019 | `docs/task/v0_1/task_019_backend_integration_tests.md` | 覆盖持久化、任务和 API 集成路径 | done |
+| Task 020 | `docs/task/v0_1/task_020_web_workflow_tests.md` | 覆盖 Web 关键用户流程 | done |
+| Task 021 | `docs/task/v0_1/task_021_full_parse_workflow_acceptance.md` | 执行真实服务组合的闭环验收 | done |
+| Task 022 | `docs/task/v0_1/task_022_v0_1_documentation_closeout.md` | 更新运行文档并形成版本结论 | done |
 
 ## 9. 依赖关系
 
