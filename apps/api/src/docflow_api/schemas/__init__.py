@@ -4,6 +4,7 @@ from docflow_api.schemas.documents import (
     DocumentListItem,
     DocumentUploadResponse,
     ErrorEnvelope,
+    IndexingRecordResponse,
     PageResponse,
     ParseJobResponse,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "DocumentListItem",
     "DocumentUploadResponse",
     "ErrorEnvelope",
+    "IndexingRecordResponse",
     "PageResponse",
     "ParseJobResponse",
 ]

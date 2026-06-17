@@ -5,8 +5,12 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from docflow_api.config import Settings
-from docflow_api.db import ParseJob, get_db_session
-from docflow_api.dependencies import get_api_settings, get_enqueue_parse_job
+from docflow_api.db import DocumentVersion, IndexingRecord, ParseJob, get_db_session
+from docflow_api.dependencies import (
+    get_api_settings,
+    get_enqueue_indexing_record,
+    get_enqueue_parse_job,
+)
 from docflow_api.errors import bad_request, conflict, not_found
 from docflow_api.schemas import (
     ArtifactResponse,
@@ -14,6 +18,7 @@ from docflow_api.schemas import (
     DocumentListItem,
     DocumentUploadResponse,
     ErrorEnvelope,
+    IndexingRecordResponse,
     PageResponse,
     ParseJobResponse,
 )
@@ -29,6 +34,15 @@ from docflow_api.services.documents import (
     get_document,
     latest_version,
     list_documents,
+)
+from docflow_api.services.indexing_records import (
+    EnqueueIndexingRecord,
+    IndexingRecordDispatchError,
+    IndexingRecordServiceError,
+    create_indexing_request,
+    list_indexing_records_for_version,
+    require_default_dataset_id,
+    retry_indexing_request,
 )
 from docflow_api.services.parse_jobs import (
     EnqueueParseJob,
@@ -160,6 +174,75 @@ def retry_document_parse_job(
     return parse_job_response(job)
 
 
+@router.post(
+    "/document-versions/{document_version_id}/indexing",
+    response_model=IndexingRecordResponse,
+    status_code=HTTPStatus.ACCEPTED,
+    responses=ERROR_RESPONSES,
+)
+def create_document_version_indexing(
+    document_version_id: str,
+    session: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_api_settings),
+    enqueue_indexing_record: EnqueueIndexingRecord = Depends(get_enqueue_indexing_record),
+) -> IndexingRecordResponse:
+    if session.get(DocumentVersion, document_version_id) is None:
+        raise not_found("document_version_not_found", "document version not found")
+    try:
+        record = create_indexing_request(
+            session,
+            document_version_id=document_version_id,
+            ragflow_dataset_id=require_default_dataset_id(settings),
+            enqueue_indexing_record=enqueue_indexing_record,
+        )
+    except IndexingRecordDispatchError as exc:
+        raise conflict("indexing_dispatch_failed", str(exc)) from exc
+    except IndexingRecordServiceError as exc:
+        raise conflict("indexing_request_invalid", str(exc)) from exc
+    return indexing_record_response(record)
+
+
+@router.get(
+    "/document-versions/{document_version_id}/indexing",
+    response_model=list[IndexingRecordResponse],
+    responses=ERROR_RESPONSES,
+)
+def get_document_version_indexing_records(
+    document_version_id: str,
+    session: Session = Depends(get_db_session),
+) -> list[IndexingRecordResponse]:
+    if session.get(DocumentVersion, document_version_id) is None:
+        raise not_found("document_version_not_found", "document version not found")
+    return [
+        indexing_record_response(record)
+        for record in list_indexing_records_for_version(session, document_version_id)
+    ]
+
+
+@router.post(
+    "/indexing-records/{indexing_record_id}/retry",
+    response_model=IndexingRecordResponse,
+    status_code=HTTPStatus.ACCEPTED,
+    responses=ERROR_RESPONSES,
+)
+def retry_document_version_indexing(
+    indexing_record_id: str,
+    session: Session = Depends(get_db_session),
+    enqueue_indexing_record: EnqueueIndexingRecord = Depends(get_enqueue_indexing_record),
+) -> IndexingRecordResponse:
+    try:
+        record = retry_indexing_request(
+            session,
+            indexing_record_id=indexing_record_id,
+            enqueue_indexing_record=enqueue_indexing_record,
+        )
+    except IndexingRecordDispatchError as exc:
+        raise conflict("indexing_dispatch_failed", str(exc)) from exc
+    except IndexingRecordServiceError as exc:
+        raise conflict("indexing_record_not_retryable", str(exc)) from exc
+    return indexing_record_response(record)
+
+
 @router.get(
     "/documents/{document_id}/artifacts",
     response_model=list[ArtifactResponse],
@@ -249,6 +332,23 @@ def parse_job_response(job: ParseJob) -> ParseJobResponse:
         error_message=job.error_message,
         created_at=job.created_at,
         updated_at=job.updated_at,
+    )
+
+
+def indexing_record_response(record: IndexingRecord) -> IndexingRecordResponse:
+    return IndexingRecordResponse(
+        id=record.id,
+        document_version_id=record.document_version_id,
+        status=record.status,
+        ragflow_dataset_id=record.ragflow_dataset_id,
+        ragflow_document_id=record.ragflow_document_id,
+        external_status=record.external_status,
+        error_message=record.error_message,
+        retry_count=record.retry_count,
+        is_current=record.is_current,
+        replaced_by_record_id=record.replaced_by_record_id,
+        created_at=record.created_at,
+        updated_at=record.updated_at,
     )
 
 

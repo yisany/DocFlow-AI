@@ -1,24 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import {
   artifactDownloadUrl,
+  createIndexingRecord,
   createParseJob,
   DocFlowApiError,
   fetchArtifactText,
   getDocument,
   getParseJob,
+  listIndexingRecords,
   listArtifacts,
   listDocuments,
+  retryIndexingRecord,
   retryParseJob,
   uploadDocument,
 } from './api/client'
-import type { Artifact, DocumentDetail, DocumentListItem, ParseJob } from './api/types'
+import type { Artifact, DocumentDetail, DocumentListItem, IndexingRecord, ParseJob } from './api/types'
 import { useParseJobPolling } from './composables/useParseJobPolling'
 
 const documents = ref<DocumentListItem[]>([])
 const selectedDocument = ref<DocumentDetail | null>(null)
 const currentJob = ref<ParseJob | null>(null)
+const indexingRecords = ref<IndexingRecord[]>([])
 const artifacts = ref<Artifact[]>([])
 const markdownPreview = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -27,9 +31,13 @@ const isLoadingDocuments = ref(false)
 const isUploading = ref(false)
 const isDragActive = ref(false)
 const isLoadingArtifacts = ref(false)
+const isLoadingIndexing = ref(false)
+const isSubmittingIndexing = ref(false)
 const uploadProgress = ref<number | null>(null)
 const errorMessage = ref('')
 const noticeMessage = ref('')
+const indexingPollTimer = ref<number | null>(null)
+const indexingPollAttempts = ref(0)
 
 const { isPolling, startPolling, stopPolling } = useParseJobPolling(
   getParseJob,
@@ -44,13 +52,36 @@ const downloadableArtifacts = computed(() =>
   artifacts.value.filter((artifact) => artifact.artifact_kind !== 'markdown'),
 )
 const selectedVersion = computed(() => selectedDocument.value?.latest_version ?? null)
+const currentIndexingRecord = computed(
+  () =>
+    indexingRecords.value.find((record) => record.is_current && record.status !== 'superseded') ??
+    indexingRecords.value[indexingRecords.value.length - 1] ??
+    null,
+)
 const canStartParse = computed(
   () => selectedDocument.value !== null && currentJob.value?.status !== 'parsing' && !isPolling.value,
 )
 const canRetry = computed(() => currentJob.value?.status === 'failed')
+const canStartIndexing = computed(
+  () =>
+    selectedVersion.value !== null &&
+    selectedDocument.value?.status === 'parsed' &&
+    !isSubmittingIndexing.value &&
+    !isIndexingActive(currentIndexingRecord.value?.status),
+)
+const canRetryIndexing = computed(
+  () =>
+    currentIndexingRecord.value?.status === 'failed' &&
+    !isSubmittingIndexing.value &&
+    !isIndexingPolling(),
+)
 
 onMounted(() => {
   void refreshDocuments()
+})
+
+onBeforeUnmount(() => {
+  stopIndexingPolling()
 })
 
 async function refreshDocuments(selectId?: string) {
@@ -64,6 +95,7 @@ async function refreshDocuments(selectId?: string) {
     } else {
       selectedDocument.value = null
       artifacts.value = []
+      indexingRecords.value = []
       markdownPreview.value = ''
     }
   } catch (error) {
@@ -75,10 +107,12 @@ async function refreshDocuments(selectId?: string) {
 
 async function selectDocument(documentId: string) {
   stopPolling()
+  stopIndexingPolling()
   try {
     selectedDocument.value = await getDocument(documentId)
     currentJob.value = null
     await loadArtifacts(documentId)
+    await loadIndexingRecords()
   } catch (error) {
     showError(error)
   }
@@ -161,6 +195,7 @@ async function handlePolledJob(job: ParseJob) {
     noticeMessage.value = '解析完成'
     await refreshDocuments(selectedDocument.value.id)
     await loadArtifacts(selectedDocument.value.id)
+    await loadIndexingRecords()
   }
   if (job.status === 'failed') {
     errorMessage.value = job.error_message ?? '解析失败'
@@ -184,6 +219,113 @@ async function loadArtifacts(documentId: string) {
   } finally {
     isLoadingArtifacts.value = false
   }
+}
+
+async function loadIndexingRecords(silent = false) {
+  const versionId = selectedVersion.value?.id
+  if (versionId === undefined) {
+    indexingRecords.value = []
+    return
+  }
+  if (!silent) {
+    isLoadingIndexing.value = true
+  }
+  try {
+    indexingRecords.value = await listIndexingRecords(versionId)
+  } catch (error) {
+    showError(error)
+  } finally {
+    isLoadingIndexing.value = false
+  }
+}
+
+async function startIndexing() {
+  const versionId = selectedVersion.value?.id
+  if (versionId === undefined) {
+    return
+  }
+  clearMessages()
+  isSubmittingIndexing.value = true
+  try {
+    const record = await createIndexingRecord(versionId)
+    upsertIndexingRecord(record)
+    noticeMessage.value = '入库任务已提交'
+    if (isIndexingActive(record.status)) {
+      startIndexingPolling()
+    }
+  } catch (error) {
+    showError(error)
+  } finally {
+    isSubmittingIndexing.value = false
+  }
+}
+
+async function retryCurrentIndexing() {
+  const recordId = currentIndexingRecord.value?.id
+  if (recordId === undefined) {
+    return
+  }
+  clearMessages()
+  isSubmittingIndexing.value = true
+  try {
+    const record = await retryIndexingRecord(recordId)
+    upsertIndexingRecord(record)
+    noticeMessage.value = '入库重试已提交'
+    startIndexingPolling()
+  } catch (error) {
+    showError(error)
+  } finally {
+    isSubmittingIndexing.value = false
+  }
+}
+
+function startIndexingPolling() {
+  stopIndexingPolling()
+  indexingPollAttempts.value = 0
+  indexingPollTimer.value = window.setInterval(() => {
+    void pollIndexingRecords()
+  }, 2500)
+}
+
+function stopIndexingPolling() {
+  if (indexingPollTimer.value !== null) {
+    window.clearInterval(indexingPollTimer.value)
+    indexingPollTimer.value = null
+  }
+}
+
+async function pollIndexingRecords() {
+  indexingPollAttempts.value += 1
+  await loadIndexingRecords(true)
+  const status = currentIndexingRecord.value?.status
+  if (status === 'ready') {
+    noticeMessage.value = '知识库入库完成'
+    stopIndexingPolling()
+  }
+  if (status === 'failed') {
+    errorMessage.value = currentIndexingRecord.value?.error_message ?? '入库失败'
+    stopIndexingPolling()
+  }
+  if (indexingPollAttempts.value >= 120) {
+    stopIndexingPolling()
+  }
+}
+
+function upsertIndexingRecord(record: IndexingRecord) {
+  const index = indexingRecords.value.findIndex((item) => item.id === record.id)
+  if (index >= 0) {
+    indexingRecords.value.splice(index, 1, record)
+    return
+  }
+  indexingRecords.value.push(record)
+}
+
+function isIndexingPolling() {
+  return indexingPollTimer.value !== null
+}
+
+function isIndexingActive(status?: string) {
+  return status === 'pending' || status === 'submitting' || status === 'parsing' || status === 'indexing'
 }
 
 function showError(error: unknown) {
@@ -218,6 +360,19 @@ function statusLabel(status?: string) {
   }
   return labels[status ?? ''] ?? '待处理'
 }
+
+function indexingStatusLabel(status?: string) {
+  const labels: Record<string, string> = {
+    pending: '待提交',
+    submitting: '提交中',
+    parsing: '解析中',
+    indexing: '索引中',
+    ready: '已入库',
+    failed: '入库失败',
+    superseded: '已替换',
+  }
+  return labels[status ?? ''] ?? '未入库'
+}
 </script>
 
 <template>
@@ -231,6 +386,7 @@ function statusLabel(status?: string) {
       <nav class="nav" aria-label="主导航">
         <a class="nav-item active" href="#documents">文档工作台</a>
         <a class="nav-item" href="#artifacts">解析产物</a>
+        <a class="nav-item" href="#indexing">知识库入库</a>
         <a class="nav-item" href="#status">任务状态</a>
       </nav>
 
@@ -365,6 +521,42 @@ function statusLabel(status?: string) {
                 </button>
               </div>
             </div>
+
+            <div class="job-panel indexing-panel" id="indexing">
+              <div>
+                <p class="eyebrow">RAGFLOW INDEXING</p>
+                <strong>{{ indexingStatusLabel(currentIndexingRecord?.status) }}</strong>
+                <span v-if="currentIndexingRecord">
+                  知识库 {{ currentIndexingRecord.ragflow_dataset_id }} · 重试
+                  {{ currentIndexingRecord.retry_count }} 次
+                </span>
+                <span v-else>{{ isLoadingIndexing ? '正在加载入库状态' : '当前版本尚未提交入库' }}</span>
+                <small v-if="currentIndexingRecord?.external_status" class="status-note">
+                  远端状态 {{ currentIndexingRecord.external_status }}
+                </small>
+                <small v-if="currentIndexingRecord?.error_message" class="status-note error-text">
+                  {{ currentIndexingRecord.error_message }}
+                </small>
+              </div>
+              <div class="job-actions">
+                <button
+                  class="primary-action"
+                  type="button"
+                  @click="startIndexing"
+                  :disabled="!canStartIndexing"
+                >
+                  提交入库
+                </button>
+                <button
+                  class="secondary-action"
+                  type="button"
+                  @click="retryCurrentIndexing"
+                  :disabled="!canRetryIndexing"
+                >
+                  重试入库
+                </button>
+              </div>
+            </div>
           </div>
           <p v-else class="empty-state">从左侧选择文档查看详情。</p>
         </section>
@@ -417,7 +609,7 @@ function statusLabel(status?: string) {
 
       <footer class="workspace-foot">
         <span>API · Worker · Local Storage</span>
-        <span>v0.1 文档闭环</span>
+        <span>v0.2 RAGFlow 入库闭环</span>
       </footer>
     </main>
   </div>

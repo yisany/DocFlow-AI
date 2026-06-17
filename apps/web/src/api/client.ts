@@ -4,6 +4,7 @@ import type {
   DocumentDetail,
   DocumentListItem,
   DocumentUploadResponse,
+  IndexingRecord,
   PageResponse,
   ParseJob,
   UploadProgress,
@@ -40,6 +41,18 @@ export async function getParseJob(parseJobId: string): Promise<ParseJob> {
 
 export async function retryParseJob(parseJobId: string): Promise<ParseJob> {
   return requestJson(`/parse-jobs/${parseJobId}/retry`, { method: 'POST' })
+}
+
+export async function createIndexingRecord(documentVersionId: string): Promise<IndexingRecord> {
+  return requestJson(`/document-versions/${documentVersionId}/indexing`, { method: 'POST' })
+}
+
+export async function listIndexingRecords(documentVersionId: string): Promise<IndexingRecord[]> {
+  return requestJson(`/document-versions/${documentVersionId}/indexing`)
+}
+
+export async function retryIndexingRecord(indexingRecordId: string): Promise<IndexingRecord> {
+  return requestJson(`/indexing-records/${indexingRecordId}/retry`, { method: 'POST' })
 }
 
 export async function listArtifacts(documentId: string): Promise<Artifact[]> {

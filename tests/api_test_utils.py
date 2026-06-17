@@ -2,10 +2,22 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from docflow_api.config import Settings
-from docflow_api.db import Base, Document, DocumentVersion, ParseArtifact, ParseJob, get_db_session
-from docflow_api.dependencies import get_api_settings, get_enqueue_parse_job
+from docflow_api.db import (
+    Base,
+    Document,
+    DocumentVersion,
+    IndexingRecord,
+    ParseArtifact,
+    ParseJob,
+    get_db_session,
+)
+from docflow_api.dependencies import (
+    get_api_settings,
+    get_enqueue_indexing_record,
+    get_enqueue_parse_job,
+)
 from docflow_api.main import app
-from docflow_shared import ArtifactKind, JobStatus
+from docflow_shared import ArtifactKind, IndexingStatus, JobStatus
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -20,7 +32,12 @@ def make_api_client(tmp_path: Path) -> tuple[TestClient, sessionmaker[Session], 
     )
     Base.metadata.create_all(engine)
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
-    settings = Settings(storage_root=tmp_path / "storage", max_upload_bytes=1024, _env_file=None)
+    settings = Settings(
+        storage_root=tmp_path / "storage",
+        max_upload_bytes=1024,
+        ragflow_default_dataset_id="dataset-1",
+        _env_file=None,
+    )
     enqueued: list[str] = []
 
     def override_session() -> Iterator[Session]:
@@ -30,6 +47,7 @@ def make_api_client(tmp_path: Path) -> tuple[TestClient, sessionmaker[Session], 
     app.dependency_overrides[get_db_session] = override_session
     app.dependency_overrides[get_api_settings] = lambda: settings
     app.dependency_overrides[get_enqueue_parse_job] = lambda: enqueued.append
+    app.dependency_overrides[get_enqueue_indexing_record] = lambda: enqueued.append
 
     return TestClient(app), session_factory, enqueued
 
@@ -87,3 +105,23 @@ def seed_artifact(
         session.add(artifact)
         session.commit()
         return artifact
+
+
+def seed_indexing_record(
+    session_factory: sessionmaker[Session],
+    document: Document,
+    status: IndexingStatus = IndexingStatus.FAILED,
+) -> IndexingRecord:
+    with session_factory() as session:
+        version = session.merge(document).versions[0]
+        record = IndexingRecord(
+            document_version_id=version.id,
+            status=status,
+            ragflow_dataset_id="dataset-1",
+            ragflow_document_id="doc-1",
+            external_status="RED" if status == IndexingStatus.FAILED else "YELLOW",
+            error_message="remote unavailable" if status == IndexingStatus.FAILED else None,
+        )
+        session.add(record)
+        session.commit()
+        return record

@@ -56,6 +56,21 @@ export interface ParseJob {
   updated_at: string
 }
 
+export interface IndexingRecord {
+  id: string
+  document_version_id: string
+  status: string
+  ragflow_dataset_id: string
+  ragflow_document_id: string | null
+  external_status: string | null
+  error_message: string | null
+  retry_count: number
+  is_current: boolean
+  replaced_by_record_id: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface Artifact {
   id: string
   parse_job_id: string

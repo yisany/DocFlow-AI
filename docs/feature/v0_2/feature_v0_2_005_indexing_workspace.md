@@ -4,7 +4,7 @@
 
 - 版本：v0.2
 - Feature 编号：005
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_2_baseline.md`
 - 关联 mapping：`docs/mapping/v0_2_mapping.md`
 - 推荐分支：`feature/v0.2_indexing_workspace`
@@ -62,10 +62,10 @@ POST /api/indexing-records/{id}/retry
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 015 | `docs/task/v0_2/task_v0_2_015_indexing_api_contract.md` | 定义并实现入库创建、查询和重试 API | 待创建 |
-| Task 016 | `docs/task/v0_2/task_v0_2_016_web_indexing_status.md` | 在 Web 展示入库状态、失败摘要和操作入口 | 待创建 |
-| Task 017 | `docs/task/v0_2/task_v0_2_017_ragflow_readme.md` | 编写 RAGFlow 配置、联调和测试边界说明 | 待创建 |
-| Task 018 | `docs/task/v0_2/task_v0_2_018_v0_2_acceptance.md` | 执行 v0.2 后端、前端和文档验收收口 | 待创建 |
+| Task 015 | `docs/task/v0_2/task_v0_2_015_indexing_api_contract.md` | 定义并实现入库创建、查询和重试 API | done |
+| Task 016 | `docs/task/v0_2/task_v0_2_016_web_indexing_status.md` | 在 Web 展示入库状态、失败摘要和操作入口 | done |
+| Task 017 | `docs/task/v0_2/task_v0_2_017_ragflow_readme.md` | 编写 RAGFlow 配置、联调和测试边界说明 | done |
+| Task 018 | `docs/task/v0_2/task_v0_2_018_v0_2_acceptance.md` | 执行 v0.2 后端、前端和文档验收收口 | done |
 
 ## 9. 依赖关系
 

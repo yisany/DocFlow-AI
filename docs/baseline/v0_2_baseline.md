@@ -3,7 +3,7 @@
 ## 1. 文档信息
 
 - 版本：v0.2
-- 状态：draft
+- 状态：done
 - 创建时间：2026-06-15
 - 最后更新：2026-06-17
 - 关联 mapping：`docs/mapping/v0_2_mapping.md`
@@ -51,7 +51,7 @@
 | Feature 002 | `docs/feature/v0_2/feature_v0_2_002_kb_configuration_mapping.md` | 管理知识库配置和外部 ID 映射 | done |
 | Feature 003 | `docs/feature/v0_2/feature_v0_2_003_document_indexing_workflow.md` | 提交文档并同步索引状态 | done |
 | Feature 004 | `docs/feature/v0_2/feature_v0_2_004_reindex_and_version_replace.md` | 支持重试、重新入库和版本替换 | done |
-| Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | draft |
+| Feature 005 | `docs/feature/v0_2/feature_v0_2_005_indexing_workspace.md` | 提供入库 API、Web 操作和联调文档 | done |
 
 ## 8. 关键设计
 
