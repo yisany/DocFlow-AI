@@ -38,5 +38,8 @@ def test_document_version_indexing_records_relationship_round_trip() -> None:
             "status": "YELLOW",
             "progress": 0.5,
         }
+        assert loaded.indexing_records[0].retry_count == 0
+        assert loaded.indexing_records[0].is_current is True
+        assert loaded.indexing_records[0].replaced_by_record_id is None
 
     engine.dispose()
