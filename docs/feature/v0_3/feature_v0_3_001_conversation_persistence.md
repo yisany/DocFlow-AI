@@ -4,7 +4,7 @@
 
 - 版本：v0.3
 - Feature 编号：001
-- 状态：ready
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_3_baseline.md`
 - 关联 mapping：`docs/mapping/v0_3_mapping.md`
 - 推荐分支：`feature/v0.3_conversation_persistence`
@@ -61,9 +61,9 @@ messages      1 -> N message_citations
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 001 | `docs/task/v0_3/task_v0_3_001_conversation_models.md` | 新增会话、消息和引用模型及迁移 | ready |
-| Task 002 | `docs/task/v0_3/task_v0_3_002_conversation_service.md` | 实现会话创建、消息追加、状态更新和历史查询服务 | ready |
-| Task 003 | `docs/task/v0_3/task_v0_3_003_conversation_api_contract.md` | 提供会话创建、列表和历史消息 API | ready |
+| Task 001 | `docs/task/v0_3/task_v0_3_001_conversation_models.md` | 新增会话、消息和引用模型及迁移 | done |
+| Task 002 | `docs/task/v0_3/task_v0_3_002_conversation_service.md` | 实现会话创建、消息追加、状态更新和历史查询服务 | done |
+| Task 003 | `docs/task/v0_3/task_v0_3_003_conversation_api_contract.md` | 提供会话创建、列表和历史消息 API | done |
 
 ## 9. 依赖关系
 

@@ -17,6 +17,9 @@ def test_openapi_contains_document_management_routes(tmp_path: Path) -> None:
     assert "/api/documents/{document_id}/parse" in paths
     assert "/api/parse-jobs/{parse_job_id}" in paths
     assert "/api/artifacts/{artifact_id}/download" in paths
+    assert "/api/conversations" in paths
+    assert "/api/conversations/{conversation_id}" in paths
+    assert "/api/conversations/{conversation_id}/messages" in paths
 
 
 def test_error_response_uses_stable_envelope(tmp_path: Path) -> None:

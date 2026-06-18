@@ -33,3 +33,17 @@ class ArtifactKind(StrEnum):
     IMAGE = "image"
     ZIP = "zip"
     OTHER = "other"
+
+
+class MessageRole(StrEnum):
+    USER = "user"
+    ASSISTANT = "assistant"
+    SYSTEM = "system"
+
+
+class MessageStatus(StrEnum):
+    PENDING = "pending"
+    STREAMING = "streaming"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"

@@ -1,6 +1,13 @@
 from uuid import uuid4
 
-from docflow_shared import ArtifactKind, DocumentStatus, IndexingStatus, JobStatus
+from docflow_shared import (
+    ArtifactKind,
+    DocumentStatus,
+    IndexingStatus,
+    JobStatus,
+    MessageRole,
+    MessageStatus,
+)
 from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -23,6 +30,7 @@ class Document(TimestampMixin, Base):
         cascade="all, delete-orphan",
         order_by="DocumentVersion.version_number",
     )
+    citations: Mapped[list["MessageCitation"]] = relationship(back_populates="document")
 
 
 class DocumentVersion(TimestampMixin, Base):
@@ -56,6 +64,7 @@ class DocumentVersion(TimestampMixin, Base):
         cascade="all, delete-orphan",
         order_by="IndexingRecord.created_at",
     )
+    citations: Mapped[list["MessageCitation"]] = relationship(back_populates="document_version")
 
 
 class ParseJob(TimestampMixin, Base):
@@ -125,3 +134,72 @@ class IndexingRecord(TimestampMixin, Base):
     replaced_by_record_id: Mapped[str | None] = mapped_column(String(36))
 
     document_version: Mapped[DocumentVersion] = relationship(back_populates="indexing_records")
+
+
+class Conversation(TimestampMixin, Base):
+    __tablename__ = "conversations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    title: Mapped[str | None] = mapped_column(String(255))
+    ragflow_dataset_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        order_by="Message.created_at",
+    )
+
+
+class Message(TimestampMixin, Base):
+    __tablename__ = "messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    conversation_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    role: Mapped[str] = mapped_column(String(32), nullable=False, default=MessageRole.USER)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default=MessageStatus.COMPLETED)
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+    conversation: Mapped[Conversation] = relationship(back_populates="messages")
+    citations: Mapped[list["MessageCitation"]] = relationship(
+        back_populates="message",
+        cascade="all, delete-orphan",
+        order_by="MessageCitation.rank",
+    )
+
+
+class MessageCitation(TimestampMixin, Base):
+    __tablename__ = "message_citations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    message_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("messages.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    document_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("documents.id", ondelete="SET NULL"),
+        index=True,
+    )
+    document_version_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("document_versions.id", ondelete="SET NULL"),
+        index=True,
+    )
+    document_title: Mapped[str | None] = mapped_column(String(255))
+    section_title: Mapped[str | None] = mapped_column(String(255))
+    chunk_id: Mapped[str | None] = mapped_column(String(128))
+    excerpt: Mapped[str | None] = mapped_column(Text)
+    rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_snapshot: Mapped[dict | None] = mapped_column(JSON)
+
+    message: Mapped[Message] = relationship(back_populates="citations")
+    document: Mapped[Document | None] = relationship(back_populates="citations")
+    document_version: Mapped[DocumentVersion | None] = relationship(back_populates="citations")

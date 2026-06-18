@@ -18,7 +18,7 @@
 
 | Feature | Feature 文档 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_3/feature_v0_3_001_conversation_persistence.md` | 建立会话、消息和引用数据模型 | ready |
+| Feature 001 | `docs/feature/v0_3/feature_v0_3_001_conversation_persistence.md` | 建立会话、消息和引用数据模型 | done |
 | Feature 002 | `docs/feature/v0_3/feature_v0_3_002_retrieval_adapter.md` | 封装知识库检索和结果转换 | ready |
 | Feature 003 | `docs/feature/v0_3/feature_v0_3_003_answer_generation.md` | 编排检索上下文和模型回答 | ready |
 | Feature 004 | `docs/feature/v0_3/feature_v0_3_004_sse_chat_api.md` | 提供可靠的流式问答 HTTP 契约 | ready |
@@ -30,9 +30,9 @@
 
 | Feature | Task | Task 文档 | Status 文档 | 状态 |
 | --- | --- | --- | --- | --- |
-| Feature 001 | Task 001 | `docs/task/v0_3/task_v0_3_001_conversation_models.md` | `docs/status/v0_3/status_task_v0_3_001_conversation_models.md` | ready |
-| Feature 001 | Task 002 | `docs/task/v0_3/task_v0_3_002_conversation_service.md` | `docs/status/v0_3/status_task_v0_3_002_conversation_service.md` | ready |
-| Feature 001 | Task 003 | `docs/task/v0_3/task_v0_3_003_conversation_api_contract.md` | `docs/status/v0_3/status_task_v0_3_003_conversation_api_contract.md` | ready |
+| Feature 001 | Task 001 | `docs/task/v0_3/task_v0_3_001_conversation_models.md` | `docs/status/v0_3/status_task_v0_3_001_conversation_models.md` | done |
+| Feature 001 | Task 002 | `docs/task/v0_3/task_v0_3_002_conversation_service.md` | `docs/status/v0_3/status_task_v0_3_002_conversation_service.md` | done |
+| Feature 001 | Task 003 | `docs/task/v0_3/task_v0_3_003_conversation_api_contract.md` | `docs/status/v0_3/status_task_v0_3_003_conversation_api_contract.md` | done |
 | Feature 002 | Task 004 | `docs/task/v0_3/task_v0_3_004_ragflow_retrieval_client.md` | `docs/status/v0_3/status_task_v0_3_004_ragflow_retrieval_client.md` | ready |
 | Feature 002 | Task 005 | `docs/task/v0_3/task_v0_3_005_retrieval_normalization.md` | `docs/status/v0_3/status_task_v0_3_005_retrieval_normalization.md` | ready |
 | Feature 002 | Task 006 | `docs/task/v0_3/task_v0_3_006_retrieval_tests.md` | `docs/status/v0_3/status_task_v0_3_006_retrieval_tests.md` | ready |
@@ -88,9 +88,9 @@ Feature 002 检索适配与引用归一化
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 0 | 5 | 0 |
-| Task | 16 | 0 | 16 | 0 |
-| Status | 16 | 0 | 16 | 0 |
+| Feature | 5 | 1 | 4 | 0 |
+| Task | 16 | 3 | 13 | 0 |
+| Status | 16 | 3 | 13 | 0 |
 
 ## 8. 状态说明
 
