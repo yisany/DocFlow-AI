@@ -5,8 +5,8 @@
 - 版本：v0.3
 - 状态：draft
 - 创建时间：2026-06-15
-- 最后更新：2026-06-15
-- 关联 mapping：`docs/mapping/v0_3_mapping.md`（待创建）
+- 最后更新：2026-06-18
+- 关联 mapping：`docs/mapping/v0_3_mapping.md`
 
 ## 2. 版本目标
 
@@ -48,11 +48,11 @@
 
 | Feature | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_3/feature_v0_3_001_conversation_persistence.md` | 建立会话、消息和引用数据模型 | 待创建 |
-| Feature 002 | `docs/feature/v0_3/feature_v0_3_002_retrieval_adapter.md` | 封装知识库检索和结果转换 | 待创建 |
-| Feature 003 | `docs/feature/v0_3/feature_v0_3_003_answer_generation.md` | 编排检索上下文和模型回答 | 待创建 |
-| Feature 004 | `docs/feature/v0_3/feature_v0_3_004_sse_chat_api.md` | 提供可靠的流式问答 HTTP 契约 | 待创建 |
-| Feature 005 | `docs/feature/v0_3/feature_v0_3_005_chat_workspace.md` | 展示会话、流式回答和引用来源 | 待创建 |
+| Feature 001 | `docs/feature/v0_3/feature_v0_3_001_conversation_persistence.md` | 建立会话、消息和引用数据模型 | ready |
+| Feature 002 | `docs/feature/v0_3/feature_v0_3_002_retrieval_adapter.md` | 封装知识库检索和结果转换 | ready |
+| Feature 003 | `docs/feature/v0_3/feature_v0_3_003_answer_generation.md` | 编排检索上下文和模型回答 | ready |
+| Feature 004 | `docs/feature/v0_3/feature_v0_3_004_sse_chat_api.md` | 提供可靠的流式问答 HTTP 契约 | ready |
+| Feature 005 | `docs/feature/v0_3/feature_v0_3_005_chat_workspace.md` | 展示会话、流式回答和引用来源 | ready |
 
 ## 8. 关键设计
 
