@@ -12,6 +12,7 @@ from ragflow_client import (
     RagflowServerError,
     RagflowSettings,
     RagflowTimeoutError,
+    RetrievalRequest,
 )
 
 
@@ -356,6 +357,61 @@ def test_parsing_control_methods(settings):
     assert transport.calls[1]["json"] == {"document_ids": ["doc-1"]}
 
 
+def test_retrieve_success(settings):
+    transport = MockTransport(
+        [
+            (
+                200,
+                {
+                    "code": 0,
+                    "data": {
+                        "chunks": [
+                            {
+                                "content": "Audit evidence requirements",
+                                "document_id": "rag-doc-1",
+                                "document_name": "manual.md",
+                                "dataset_id": "ds-1",
+                                "chunk_id": "chunk-1",
+                                "section_title": "Audit",
+                                "score": 0.91,
+                                "rank": 1,
+                            }
+                        ],
+                        "total": 1,
+                    },
+                },
+            )
+        ]
+    )
+    client = HttpxRagflowClient(settings, transport=transport)
+
+    result = client.retrieve(
+        RetrievalRequest(
+            question="How to prepare audits?",
+            dataset_ids=("ds-1",),
+            document_ids=("doc-1",),
+            top_k=3,
+            similarity_threshold=0.2,
+            vector_similarity_weight=0.7,
+        )
+    )
+
+    assert result.total == 1
+    assert result.hits[0].content == "Audit evidence requirements"
+    assert result.hits[0].document_id == "rag-doc-1"
+    assert result.hits[0].score == 0.91
+    assert transport.calls[0]["method"] == "POST"
+    assert transport.calls[0]["url"] == "/api/v1/retrieval"
+    assert transport.calls[0]["json"] == {
+        "question": "How to prepare audits?",
+        "dataset_ids": ["ds-1"],
+        "document_ids": ["doc-1"],
+        "top_k": 3,
+        "similarity_threshold": 0.2,
+        "vector_similarity_weight": 0.7,
+    }
+
+
 @pytest.mark.parametrize(
     ("status", "body", "error_type"),
     [
@@ -389,6 +445,16 @@ def test_invalid_data_field_conversion(settings):
 
     with pytest.raises(RagflowResponseError, match="data field"):
         client.list_datasets()
+
+
+def test_retrieve_rejects_invalid_hits_field(settings):
+    client = HttpxRagflowClient(
+        settings,
+        transport=MockTransport([(200, {"code": 0, "data": {"chunks": {}}})]),
+    )
+
+    with pytest.raises(RagflowResponseError, match="hits list"):
+        client.retrieve(RetrievalRequest(question="q", dataset_ids=("ds-1",)))
 
 
 def test_missing_data_field_defaults_to_empty_object(settings):

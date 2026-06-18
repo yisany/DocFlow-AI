@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Any, Protocol
 
+from ragflow_client.models import RetrievalRequest, RetrievalResponse
+
 
 class HttpTransport(Protocol):
     def request(
@@ -47,6 +49,9 @@ class RagflowClient(Protocol):
         ...
 
     def stop_parsing(self, dataset_id: str, document_ids: list[str]) -> None:
+        ...
+
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
         ...
 
     def close(self) -> None:
