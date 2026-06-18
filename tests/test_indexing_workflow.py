@@ -28,6 +28,22 @@ def test_select_indexable_artifact_returns_latest_markdown(tmp_path: Path) -> No
     assert artifact_path.read_text(encoding="utf-8") == "# Manual"
 
 
+def test_select_indexable_artifact_prefers_ragflow_markdown(tmp_path: Path) -> None:
+    session_factory = create_session_factory()
+    storage = LocalFileStorage(tmp_path)
+    version_id = seed_version_with_readme_artifacts(session_factory, storage)
+
+    with session_factory() as session:
+        artifact_path = select_indexable_artifact(
+            session,
+            document_version_id=version_id,
+            storage=storage,
+        )
+
+    assert artifact_path.name == "MDU-006_螺旋风管安装.ragflow.md"
+    assert artifact_path.read_text(encoding="utf-8") == "# RAGFlow"
+
+
 def test_select_indexable_artifact_rejects_missing_version(tmp_path: Path) -> None:
     session_factory = create_session_factory()
 
@@ -88,6 +104,41 @@ def seed_version_with_artifact(
                 file_size_bytes=8,
                 content_type="text/markdown",
             )
+        )
+        version.parse_jobs.append(job)
+        document = Document(title="Manual")
+        document.versions.append(version)
+        session.add(document)
+        session.commit()
+        return version.id
+
+
+def seed_version_with_readme_artifacts(
+    session_factory: sessionmaker[Session],
+    storage: LocalFileStorage,
+) -> str:
+    storage.write_bytes("parse_jobs/job-1/MDU-006_螺旋风管安装.md", b"# Readme")
+    storage.write_bytes("parse_jobs/job-1/MDU-006_螺旋风管安装.ragflow.md", b"# RAGFlow")
+    with session_factory() as session:
+        version = base_version()
+        job = ParseJob(status=JobStatus.PARSED, progress_percent=100)
+        job.artifacts.extend(
+            [
+                ParseArtifact(
+                    artifact_kind=ArtifactKind.MARKDOWN,
+                    filename="MDU-006_螺旋风管安装.md",
+                    storage_key="parse_jobs/job-1/MDU-006_螺旋风管安装.md",
+                    file_size_bytes=8,
+                    content_type="text/markdown",
+                ),
+                ParseArtifact(
+                    artifact_kind=ArtifactKind.MARKDOWN,
+                    filename="MDU-006_螺旋风管安装.ragflow.md",
+                    storage_key="parse_jobs/job-1/MDU-006_螺旋风管安装.ragflow.md",
+                    file_size_bytes=9,
+                    content_type="text/markdown",
+                ),
+            ]
         )
         version.parse_jobs.append(job)
         document = Document(title="Manual")

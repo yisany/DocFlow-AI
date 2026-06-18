@@ -8,8 +8,10 @@ from docflow_storage import LocalFileStorage
 from docflow_worker.tasks.indexing import (
     IndexingWorkerError,
     process_document_indexing,
+    schedule_follow_up_indexing_sync,
     status_from_remote_document,
     sync_indexing_record,
+    sync_indexing_record_task,
 )
 from ragflow_client import DocumentResponse, RagflowServerError
 from sqlalchemy import create_engine
@@ -21,7 +23,7 @@ class FakeRagflowClient:
         self.fail_upload = fail_upload
         self.remote_status = remote_status
         self.uploads: list[tuple[str, Path]] = []
-        self.started_datasets: list[str] = []
+        self.started_parsing: list[tuple[str, list[str]]] = []
         self.closed = False
 
     def upload_document(self, dataset_id: str, file_path: Path, **kwargs):
@@ -30,10 +32,10 @@ class FakeRagflowClient:
         self.uploads.append((dataset_id, file_path))
         return document_response(status="YELLOW")
 
-    def start_parsing(self, dataset_id: str) -> None:
-        self.started_datasets.append(dataset_id)
+    def start_parsing(self, dataset_id: str, document_ids: list[str]) -> None:
+        self.started_parsing.append((dataset_id, document_ids))
 
-    def get_document(self, document_id: str):
+    def get_document(self, dataset_id: str, document_id: str):
         return document_response(document_id=document_id, status=self.remote_status)
 
     def close(self) -> None:
@@ -62,8 +64,8 @@ def test_process_document_indexing_uploads_markdown_and_saves_remote_id(tmp_path
     assert record.ragflow_document_id == "doc-1"
     assert record.external_status == "YELLOW"
     assert client.uploads[0][0] == "dataset-1"
-    assert client.uploads[0][1].name == "manual.md"
-    assert client.started_datasets == ["dataset-1"]
+    assert client.uploads[0][1].name == "MDU-006_螺旋风管安装.ragflow.md"
+    assert client.started_parsing == [("dataset-1", ["doc-1"])]
 
 
 def test_process_document_indexing_marks_failed_on_remote_error(tmp_path: Path) -> None:
@@ -121,6 +123,22 @@ def test_sync_indexing_record_updates_failed_status(tmp_path: Path) -> None:
     assert record.error_message == "RAGFlow document failed"
 
 
+def test_sync_indexing_record_sets_error_for_fail_status(tmp_path: Path) -> None:
+    session_factory = create_session_factory()
+    settings = Settings(storage_root=tmp_path, _env_file=None)
+    record_id = seed_indexing_record(session_factory)
+
+    record = sync_indexing_record(
+        record_id,
+        session_factory=session_factory,
+        settings=settings,
+        client=FakeRagflowClient(remote_status="FAIL"),
+    )
+
+    assert record.status == IndexingStatus.FAILED
+    assert record.error_message == "RAGFlow document failed"
+
+
 def test_sync_indexing_record_requires_remote_document_id(tmp_path: Path) -> None:
     session_factory = create_session_factory()
     settings = Settings(storage_root=tmp_path, _env_file=None)
@@ -139,13 +157,54 @@ def test_sync_indexing_record_requires_remote_document_id(tmp_path: Path) -> Non
     ("remote_status", "expected"),
     [
         ("GREEN", IndexingStatus.READY),
+        ("DONE", IndexingStatus.READY),
         ("RED", IndexingStatus.FAILED),
+        ("FAIL", IndexingStatus.FAILED),
         ("YELLOW", IndexingStatus.INDEXING),
+        ("RUNNING", IndexingStatus.INDEXING),
+        ("UNSTART", IndexingStatus.INDEXING),
         ("UNKNOWN", IndexingStatus.INDEXING),
     ],
 )
 def test_status_from_remote_document(remote_status: str, expected: IndexingStatus) -> None:
     assert status_from_remote_document(remote_status) == expected
+
+
+def test_schedule_follow_up_indexing_sync_for_active_record(monkeypatch) -> None:
+    scheduled: list[dict[str, object]] = []
+
+    def fake_apply_async(*, args, countdown):
+        scheduled.append({"args": args, "countdown": countdown})
+
+    monkeypatch.setattr(sync_indexing_record_task, "apply_async", fake_apply_async)
+    record = IndexingRecord(
+        id="record-1",
+        status=IndexingStatus.INDEXING,
+        ragflow_document_id="doc-1",
+    )
+
+    schedule_follow_up_indexing_sync(record, countdown=7)
+
+    assert scheduled == [{"args": ["record-1"], "countdown": 7}]
+
+
+@pytest.mark.parametrize("status", [IndexingStatus.READY, IndexingStatus.FAILED])
+def test_schedule_follow_up_indexing_sync_skips_terminal_records(monkeypatch, status) -> None:
+    scheduled: list[dict[str, object]] = []
+
+    def fake_apply_async(*, args, countdown):
+        scheduled.append({"args": args, "countdown": countdown})
+
+    monkeypatch.setattr(sync_indexing_record_task, "apply_async", fake_apply_async)
+    record = IndexingRecord(
+        id="record-1",
+        status=status,
+        ragflow_document_id="doc-1",
+    )
+
+    schedule_follow_up_indexing_sync(record, countdown=7)
+
+    assert scheduled == []
 
 
 def create_session_factory() -> sessionmaker[Session]:
@@ -156,7 +215,8 @@ def create_session_factory() -> sessionmaker[Session]:
 
 def seed_parsed_version(session_factory: sessionmaker[Session], storage_root: Path) -> str:
     storage = LocalFileStorage(storage_root)
-    storage.write_bytes("parse_jobs/job-1/manual.md", b"# Manual")
+    storage.write_bytes("parse_jobs/job-1/MDU-006_螺旋风管安装.md", b"# Manual")
+    storage.write_bytes("parse_jobs/job-1/MDU-006_螺旋风管安装.ragflow.md", b"# RAGFlow")
     with session_factory() as session:
         document = Document(title="Manual")
         version = DocumentVersion(
@@ -169,9 +229,18 @@ def seed_parsed_version(session_factory: sessionmaker[Session], storage_root: Pa
         job.artifacts.append(
             ParseArtifact(
                 artifact_kind=ArtifactKind.MARKDOWN,
-                filename="manual.md",
-                storage_key="parse_jobs/job-1/manual.md",
+                filename="MDU-006_螺旋风管安装.md",
+                storage_key="parse_jobs/job-1/MDU-006_螺旋风管安装.md",
                 file_size_bytes=8,
+                content_type="text/markdown",
+            )
+        )
+        job.artifacts.append(
+            ParseArtifact(
+                artifact_kind=ArtifactKind.MARKDOWN,
+                filename="MDU-006_螺旋风管安装.ragflow.md",
+                storage_key="parse_jobs/job-1/MDU-006_螺旋风管安装.ragflow.md",
+                file_size_bytes=9,
                 content_type="text/markdown",
             )
         )

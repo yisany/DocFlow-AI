@@ -75,6 +75,9 @@ const canRetryIndexing = computed(
     !isSubmittingIndexing.value &&
     !isIndexingPolling(),
 )
+const selectedDocumentDisplayStatus = computed(() =>
+  documentDisplayStatus(selectedDocument.value),
+)
 
 onMounted(() => {
   void refreshDocuments()
@@ -356,9 +359,23 @@ function statusLabel(status?: string) {
     uploaded: '已上传',
     parsing: '解析中',
     parsed: '已解析',
+    indexed: '已入库',
     failed: '失败',
   }
   return labels[status ?? ''] ?? '待处理'
+}
+
+function documentDisplayStatus(document?: DocumentListItem | DocumentDetail | null) {
+  if (document === undefined || document === null) {
+    return undefined
+  }
+  if (
+    document.id === selectedDocument.value?.id &&
+    currentIndexingRecord.value?.status === 'ready'
+  ) {
+    return 'indexed'
+  }
+  return document.status
 }
 
 function indexingStatusLabel(status?: string) {
@@ -467,7 +484,7 @@ function indexingStatusLabel(status?: string) {
               <strong>{{ document.title }}</strong>
               <small>{{ document.latest_version?.original_filename ?? '无版本' }}</small>
             </span>
-            <em>{{ statusLabel(document.status) }}</em>
+            <em>{{ statusLabel(documentDisplayStatus(document)) }}</em>
           </button>
         </div>
 
@@ -477,7 +494,7 @@ function indexingStatusLabel(status?: string) {
               <p class="eyebrow">SELECTED DOCUMENT</p>
               <h2>{{ selectedDocument?.title ?? '未选择文档' }}</h2>
             </div>
-            <span class="job-id">{{ statusLabel(selectedDocument?.status) }}</span>
+            <span class="job-id">{{ statusLabel(selectedDocumentDisplayStatus) }}</span>
           </div>
 
           <div v-if="selectedDocument" class="detail-body">

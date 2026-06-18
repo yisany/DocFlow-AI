@@ -33,6 +33,7 @@ class DocxParser:
             input_file=source_path,
             output_dir=output_dir,
             title=options.title,
+            output_stem=options.title,
             render_page_images=options.render_pages,
             create_zip=options.create_zip,
             keep_temp=options.keep_temp,

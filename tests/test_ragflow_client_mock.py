@@ -76,7 +76,7 @@ def settings() -> RagflowSettings:
 
 def test_client_init_requires_complete_settings():
     with pytest.raises(RagflowConfigError, match="not configured"):
-        HttpxRagflowClient(RagflowSettings())
+        HttpxRagflowClient(RagflowSettings(_env_file=None))
 
 
 def test_client_init_accepts_injected_transport(settings):
@@ -217,6 +217,73 @@ def test_upload_document_uses_upload_timeout(settings, tmp_path):
     assert "file" in transport.calls[0]["files"]
 
 
+def test_upload_document_accepts_list_data_response(settings, tmp_path):
+    document_path = tmp_path / "doc.md"
+    document_path.write_text("# Demo", encoding="utf-8")
+    transport = MockTransport(
+        [
+            (
+                200,
+                {
+                    "code": 0,
+                    "data": [
+                        {
+                            "id": "doc-1",
+                            "name": "doc.md",
+                            "size": 6,
+                            "status": "GREEN",
+                            "chunk_count": 1,
+                            "progress": 1.0,
+                            "created_at": "2026-06-18",
+                        }
+                    ],
+                },
+            )
+        ]
+    )
+    client = HttpxRagflowClient(settings, transport=transport)
+
+    result = client.upload_document("ds-1", document_path)
+
+    assert result.id == "doc-1"
+    assert result.name == "doc.md"
+
+
+def test_upload_document_accepts_docs_data_response(settings, tmp_path):
+    document_path = tmp_path / "doc.md"
+    document_path.write_text("# Demo", encoding="utf-8")
+    transport = MockTransport(
+        [
+            (
+                200,
+                {
+                    "code": 0,
+                    "data": {
+                        "docs": [
+                            {
+                                "id": "doc-1",
+                                "name": "doc.md",
+                                "size": 6,
+                                "run": "UNSTART",
+                                "chunk_count": 0,
+                                "progress": 0.0,
+                                "create_date": "2026-06-18",
+                            }
+                        ],
+                        "total_datasets": 1,
+                    },
+                },
+            )
+        ]
+    )
+    client = HttpxRagflowClient(settings, transport=transport)
+
+    result = client.upload_document("ds-1", document_path)
+
+    assert result.id == "doc-1"
+    assert result.status == "UNSTART"
+
+
 def test_document_query_methods(settings):
     transport = MockTransport(
         [
@@ -225,13 +292,18 @@ def test_document_query_methods(settings):
                 {
                     "code": 0,
                     "data": {
-                        "id": "doc-1",
-                        "name": "doc.md",
-                        "size": 6,
-                        "status": "YELLOW",
-                        "chunk_count": 0,
-                        "progress": 0.5,
-                        "created_at": "2026-06-17",
+                        "docs": [
+                            {
+                                "id": "doc-1",
+                                "name": "doc.md",
+                                "size": 6,
+                                "run": "RUNNING",
+                                "chunk_count": 0,
+                                "progress": 0.5,
+                                "create_date": "2026-06-17",
+                            }
+                        ],
+                        "total_datasets": 1,
                     },
                 },
             ),
@@ -240,18 +312,18 @@ def test_document_query_methods(settings):
                 {
                     "code": 0,
                     "data": {
-                        "documents": [
+                        "docs": [
                             {
                                 "id": "doc-1",
                                 "name": "doc.md",
                                 "size": 6,
-                                "status": "GREEN",
+                                "run": "DONE",
                                 "chunk_count": 1,
                                 "progress": 1.0,
-                                "created_at": "2026-06-17",
+                                "create_date": "2026-06-17",
                             }
                         ],
-                        "total": 1,
+                        "total_datasets": 1,
                     },
                 },
             ),
@@ -260,11 +332,11 @@ def test_document_query_methods(settings):
     )
     client = HttpxRagflowClient(settings, transport=transport)
 
-    assert client.get_document("doc-1").progress == 0.5
+    assert client.get_document("ds-1", "doc-1").progress == 0.5
     assert client.list_documents("ds-1").total == 1
     client.delete_document("doc-1")
 
-    assert transport.calls[0]["url"] == "/api/v1/documents/doc-1"
+    assert transport.calls[0]["url"] == "/api/v1/datasets/ds-1/documents?id=doc-1"
     assert transport.calls[1]["url"] == "/api/v1/datasets/ds-1/documents?page=1&page_size=30"
     assert transport.calls[2]["method"] == "DELETE"
 
@@ -273,13 +345,15 @@ def test_parsing_control_methods(settings):
     transport = MockTransport([(200, {"code": 0, "data": {}}), (200, {"code": 0, "data": {}})])
     client = HttpxRagflowClient(settings, transport=transport)
 
-    client.start_parsing("ds-1")
-    client.stop_parsing("ds-1")
+    client.start_parsing("ds-1", ["doc-1"])
+    client.stop_parsing("ds-1", ["doc-1"])
 
     assert transport.calls[0]["method"] == "POST"
-    assert transport.calls[0]["url"] == "/api/v1/datasets/ds-1/parse"
+    assert transport.calls[0]["url"] == "/api/v1/datasets/ds-1/chunks"
+    assert transport.calls[0]["json"] == {"document_ids": ["doc-1"]}
     assert transport.calls[1]["method"] == "DELETE"
-    assert transport.calls[1]["url"] == "/api/v1/datasets/ds-1/parse"
+    assert transport.calls[1]["url"] == "/api/v1/datasets/ds-1/chunks"
+    assert transport.calls[1]["json"] == {"document_ids": ["doc-1"]}
 
 
 @pytest.mark.parametrize(

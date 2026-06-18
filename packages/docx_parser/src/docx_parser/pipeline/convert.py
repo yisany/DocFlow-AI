@@ -57,12 +57,27 @@ def print_step(step_no: object, title: str, detail: str | None = None) -> None:
     print(message)
 
 
+def safe_output_stem_from_text(value: str) -> str:
+    return "_".join(value.split())
+
+
 def safe_output_stem(path: Path) -> str:
-    return "_".join(path.stem.split())
+    return safe_output_stem_from_text(path.stem)
 
 
-def markdown_filename_for_source(path: Path) -> str:
-    return "README.md"
+def markdown_filename_for_source(path: Path, output_stem: str | None = None) -> str:
+    stem = safe_output_stem_from_text(output_stem) if output_stem else safe_output_stem(path)
+    return f"{stem}.md"
+
+
+def kb_markdown_filename_for_source(path: Path, output_stem: str | None = None) -> str:
+    stem = safe_output_stem_from_text(output_stem) if output_stem else safe_output_stem(path)
+    return f"{stem}.kb.md"
+
+
+def ragflow_markdown_filename_for_source(path: Path, output_stem: str | None = None) -> str:
+    stem = safe_output_stem_from_text(output_stem) if output_stem else safe_output_stem(path)
+    return f"{stem}.ragflow.md"
 
 
 def make_output_dir(output_root: Path, input_file: Path) -> Path:
@@ -73,6 +88,7 @@ def convert_document(
     input_file: Path,
     output_dir: Path,
     title: str | None = None,
+    output_stem: str | None = None,
     render_page_images: bool = True,
     create_zip: bool = True,
     keep_temp: bool = False,
@@ -233,7 +249,11 @@ def convert_document(
             json.dumps(markdown_structure_review, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        markdown_name = markdown_filename_for_source(input_file)
+        markdown_name = markdown_filename_for_source(input_file, output_stem=output_stem)
+        kb_markdown_name = kb_markdown_filename_for_source(input_file, output_stem=output_stem)
+        ragflow_markdown_name = ragflow_markdown_filename_for_source(
+            input_file, output_stem=output_stem
+        )
         markdown_path = output_dir / markdown_name
         markdown_path.write_text(markdown, encoding="utf-8")
 
@@ -259,14 +279,20 @@ def convert_document(
             llm_enabled=llm_rewrite and not no_llm,
             source_image_context_map=layout_context_outputs["source_image_context_map"],
             layout_context_report=layout_context_outputs["layout_context_report"],
+            kb_markdown_name=kb_markdown_name,
         )
-        kb_markdown_path = output_dir / "README.kb.md"
+        kb_markdown_path = output_dir / kb_markdown_name
         images_json_path = output_dir / "images.json"
         chunks_json_path = output_dir / "chunks.json"
-        ragflow_markdown_path = output_dir / "README.ragflow.md"
+        ragflow_markdown_path = output_dir / ragflow_markdown_name
         ragflow_report_path = intermediate_dir / "ragflow_markdown_report.json"
         ragflow_cleanup_report_path = intermediate_dir / "ragflow_cleanup_report.json"
-        kb_before_cleanup_path = intermediate_dir / "README.kb.before_cleanup.md"
+        output_backup_stem = (
+            safe_output_stem_from_text(output_stem) if output_stem else safe_output_stem(input_file)
+        )
+        kb_before_cleanup_path = (
+            intermediate_dir / f"{output_backup_stem}.kb.before_cleanup.md"
+        )
 
         print_step("8.4", "清理 RAGFlow 入库残留内容", kb_markdown_path.name)
         if kb_markdown_path.exists():
@@ -295,9 +321,9 @@ def convert_document(
             and bool(normalized.pdf_path)
             and not page_render_warning,
         )
-        validate_markdown(output_dir, markdown_name="README.kb.md", require_pages=False)
+        validate_markdown(output_dir, markdown_name=kb_markdown_name, require_pages=False)
         if ragflow_markdown_path.exists():
-            validate_markdown(output_dir, markdown_name="README.ragflow.md", require_pages=False)
+            validate_markdown(output_dir, markdown_name=ragflow_markdown_name, require_pages=False)
         validate_json_file(images_json_path)
         validate_json_file(chunks_json_path)
         validate_json_file(ragflow_cleanup_report_path)

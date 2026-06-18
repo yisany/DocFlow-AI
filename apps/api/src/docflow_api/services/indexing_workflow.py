@@ -39,7 +39,14 @@ def select_indexable_artifact(
     if not markdown_artifacts:
         raise IndexingWorkflowError("parsed job has no markdown artifact")
 
-    artifact = markdown_artifacts[0]
+    artifact = next(
+        (
+            markdown_artifact
+            for markdown_artifact in markdown_artifacts
+            if markdown_artifact.filename.endswith(".ragflow.md")
+        ),
+        markdown_artifacts[0],
+    )
     artifact_path = storage.resolve_path(artifact.storage_key)
     if not artifact_path.is_file():
         raise IndexingWorkflowError("markdown artifact file not found")

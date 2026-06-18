@@ -16,7 +16,7 @@ def test_docx_parser_supports_extension_case_insensitively() -> None:
 
 
 def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> None:
-    source = tmp_path / "guide.docx"
+    source = tmp_path / "550e8400-e29b-41d4-a716-446655440000_MDU-006_螺旋风管安装.docx"
     source.write_bytes(b"docx")
     output_dir = tmp_path / "parsed"
     zip_path = output_dir.with_suffix(".zip")
@@ -26,9 +26,9 @@ def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> 
         assets_dir = output / "assets"
         assets_dir.mkdir(parents=True)
         paths = {
-            "markdown_path": output / "README.md",
-            "kb_markdown_path": output / "README.kb.md",
-            "ragflow_markdown_path": output / "README.ragflow.md",
+            "markdown_path": output / "MDU-006_螺旋风管安装.md",
+            "kb_markdown_path": output / "MDU-006_螺旋风管安装.kb.md",
+            "ragflow_markdown_path": output / "MDU-006_螺旋风管安装.ragflow.md",
             "images_json_path": output / "images.json",
             "chunks_json_path": output / "chunks.json",
         }
@@ -44,6 +44,7 @@ def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> 
 
     parser: DocumentParser = DocxParser()
     options = ParseOptions(
+        title="MDU-006_螺旋风管安装",
         render_pages=False,
         use_llm=False,
         profile="job-guide",
@@ -60,10 +61,10 @@ def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> 
     assert result.parser_id == "docx"
     assert result.source_path == source.resolve()
     assert result.output_dir == output_dir.resolve()
-    assert result.primary_markdown == output_dir.resolve() / "README.md"
+    assert result.primary_markdown == output_dir.resolve() / "MDU-006_螺旋风管安装.md"
     assert zip_path.resolve() in result.artifacts
-    assert output_dir.resolve() / "README.kb.md" in result.artifacts
-    assert output_dir.resolve() / "README.ragflow.md" in result.artifacts
+    assert output_dir.resolve() / "MDU-006_螺旋风管安装.kb.md" in result.artifacts
+    assert output_dir.resolve() / "MDU-006_螺旋风管安装.ragflow.md" in result.artifacts
     assert output_dir.resolve() / "images.json" in result.artifacts
     assert output_dir.resolve() / "chunks.json" in result.artifacts
     assert result.metadata["llm_enabled"] is False
@@ -71,7 +72,8 @@ def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> 
     convert_mock.assert_called_once_with(
         input_file=source.resolve(),
         output_dir=output_dir.resolve(),
-        title=None,
+        title="MDU-006_螺旋风管安装",
+        output_stem="MDU-006_螺旋风管安装",
         render_page_images=False,
         create_zip=True,
         keep_temp=False,
@@ -116,9 +118,9 @@ def test_docx_parser_parse_generates_offline_artifacts(tmp_path: Path) -> None:
 
     artifact_names = {path.name for path in result.artifacts}
     assert {
-        "README.md",
-        "README.kb.md",
-        "README.ragflow.md",
+        "guide.md",
+        "guide.kb.md",
+        "guide.ragflow.md",
         "images.json",
         "chunks.json",
         "output.zip",

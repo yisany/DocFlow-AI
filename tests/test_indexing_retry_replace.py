@@ -21,7 +21,7 @@ class FakeRagflowClient:
         self.fail_upload = fail_upload
         self.document_id = document_id
         self.uploads: list[tuple[str, Path]] = []
-        self.started_datasets: list[str] = []
+        self.started_parsing: list[tuple[str, list[str]]] = []
         self.closed = False
 
     def upload_document(self, dataset_id: str, file_path: Path, **kwargs):
@@ -30,10 +30,10 @@ class FakeRagflowClient:
         self.uploads.append((dataset_id, file_path))
         return document_response(document_id=self.document_id, status="YELLOW")
 
-    def start_parsing(self, dataset_id: str) -> None:
-        self.started_datasets.append(dataset_id)
+    def start_parsing(self, dataset_id: str, document_ids: list[str]) -> None:
+        self.started_parsing.append((dataset_id, document_ids))
 
-    def get_document(self, document_id: str):
+    def get_document(self, dataset_id: str, document_id: str):
         return document_response(document_id=document_id, status="GREEN")
 
     def close(self) -> None:
@@ -102,7 +102,7 @@ def test_retry_indexing_record_reuses_failed_record(tmp_path: Path) -> None:
     assert record.ragflow_document_id == "doc-retry"
     assert record.error_message is None
     assert client.uploads[0][0] == "dataset-1"
-    assert client.started_datasets == ["dataset-1"]
+    assert client.started_parsing == [("dataset-1", ["doc-retry"])]
 
     with pytest.raises(IndexingRecordServiceError, match="only failed"):
         retry_indexing_record(

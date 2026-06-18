@@ -69,6 +69,7 @@ def run_kb_enhancement_pipeline(
     llm_enabled: bool = False,
     source_image_context_map: list[dict[str, object]] | None = None,
     layout_context_report: dict[str, object] | None = None,
+    kb_markdown_name: str = "README.kb.md",
 ) -> dict[str, object]:
     assets_file_list = list_assets_files(output_dir / "assets")
     optional_metadata = collect_image_metadata(output_dir / "assets")
@@ -141,6 +142,7 @@ def run_kb_enhancement_pipeline(
         image_knowledge_blocks=image_knowledge_blocks,
         source_image_context_map=source_image_context_map,
         layout_context_report=layout_context_report,
+        kb_markdown_name=kb_markdown_name,
     )
     return {
         "parse_outputs": parse_outputs,
@@ -1284,6 +1286,7 @@ def write_kb_outputs(
     image_knowledge_blocks: list[dict[str, object]] | None = None,
     source_image_context_map: list[dict[str, object]] | None = None,
     layout_context_report: dict[str, object] | None = None,
+    kb_markdown_name: str = "README.kb.md",
 ) -> None:
     intermediate_dir.mkdir(parents=True, exist_ok=True)
     (intermediate_dir / "assets_manifest.json").write_text(
@@ -1323,7 +1326,10 @@ def write_kb_outputs(
         prompt_value_to_text(kb_outputs["kb_quality_review"]), encoding="utf-8"
     )
     readme_kb = str(kb_outputs.get("readme_kb_markdown") or "")
-    (output_dir / "README.kb.md").write_text(ensure_trailing_newline(readme_kb), encoding="utf-8")
+    (output_dir / kb_markdown_name).write_text(
+        ensure_trailing_newline(readme_kb),
+        encoding="utf-8",
+    )
     images_json = kb_outputs.get("images_json", [])
     (output_dir / "images.json").write_text(prompt_value_to_text(images_json), encoding="utf-8")
     chunks = kb_outputs.get("chunks_json")

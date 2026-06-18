@@ -25,10 +25,10 @@ class IndexingClient(Protocol):
     def upload_document(self, dataset_id: str, file_path, **kwargs):
         ...
 
-    def start_parsing(self, dataset_id: str) -> None:
+    def start_parsing(self, dataset_id: str, document_ids: list[str]) -> None:
         ...
 
-    def get_document(self, document_id: str):
+    def get_document(self, dataset_id: str, document_id: str):
         ...
 
     def close(self) -> None:
@@ -44,24 +44,28 @@ def index_document_task(document_version_id: str) -> str:
 @celery_app.task(name="docflow.submit_indexing_record")
 def submit_indexing_record_task(indexing_record_id: str) -> str:
     record = submit_existing_indexing_record(indexing_record_id)
+    schedule_follow_up_indexing_sync(record)
     return record.id
 
 
 @celery_app.task(name="docflow.sync_indexing_record")
 def sync_indexing_record_task(indexing_record_id: str) -> str:
     record = sync_indexing_record(indexing_record_id)
+    schedule_follow_up_indexing_sync(record)
     return record.id
 
 
 @celery_app.task(name="docflow.retry_indexing_record")
 def retry_indexing_record_task(indexing_record_id: str) -> str:
     record = retry_indexing_record(indexing_record_id)
+    schedule_follow_up_indexing_sync(record)
     return record.id
 
 
 @celery_app.task(name="docflow.replace_document_version_indexing")
 def replace_document_version_indexing_task(document_version_id: str) -> str:
     record = replace_document_version_indexing(document_version_id)
+    schedule_follow_up_indexing_sync(record)
     return record.id
 
 
@@ -198,7 +202,7 @@ def submit_indexing_record(
             storage=storage,
         )
         remote_document = client.upload_document(record.ragflow_dataset_id, artifact_path)
-        client.start_parsing(record.ragflow_dataset_id)
+        client.start_parsing(record.ragflow_dataset_id, [remote_document.id])
         return update_indexing_record_status(
             session,
             record.id,
@@ -239,7 +243,10 @@ def sync_indexing_record(
             raise IndexingWorkerError("indexing record has no RAGFlow document id")
 
         try:
-            remote_document = client.get_document(record.ragflow_document_id)
+            remote_document = client.get_document(
+                record.ragflow_dataset_id,
+                record.ragflow_document_id,
+            )
             return update_indexing_record_status(
                 session,
                 record.id,
@@ -247,7 +254,9 @@ def sync_indexing_record(
                 external_status=remote_document.status,
                 external_status_snapshot=document_snapshot(remote_document),
                 error_message=(
-                    None if remote_document.status != "RED" else "RAGFlow document failed"
+                    None
+                    if status_from_remote_document(remote_document.status) != IndexingStatus.FAILED
+                    else "RAGFlow document failed"
                 ),
             )
         finally:
@@ -256,11 +265,19 @@ def sync_indexing_record(
 
 
 def status_from_remote_document(status: str) -> IndexingStatus:
-    if status == "GREEN":
+    if status in {"GREEN", "DONE"}:
         return IndexingStatus.READY
-    if status == "RED":
+    if status in {"RED", "FAIL", "FAILED"}:
         return IndexingStatus.FAILED
     return IndexingStatus.INDEXING
+
+
+def schedule_follow_up_indexing_sync(record: IndexingRecord, *, countdown: int = 10) -> None:
+    if record.status not in {IndexingStatus.PARSING, IndexingStatus.INDEXING}:
+        return
+    if not record.ragflow_document_id:
+        return
+    sync_indexing_record_task.apply_async(args=[record.id], countdown=countdown)
 
 
 def document_snapshot(document) -> dict:

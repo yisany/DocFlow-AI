@@ -34,7 +34,7 @@ class RagflowClient(Protocol):
     def upload_document(self, dataset_id: str, file_path: Path, **kwargs: Any) -> Any:
         ...
 
-    def get_document(self, document_id: str) -> Any:
+    def get_document(self, dataset_id: str, document_id: str) -> Any:
         ...
 
     def list_documents(self, dataset_id: str, page: int = 1, page_size: int = 30) -> Any:
@@ -43,10 +43,10 @@ class RagflowClient(Protocol):
     def delete_document(self, document_id: str) -> None:
         ...
 
-    def start_parsing(self, dataset_id: str) -> None:
+    def start_parsing(self, dataset_id: str, document_ids: list[str]) -> None:
         ...
 
-    def stop_parsing(self, dataset_id: str) -> None:
+    def stop_parsing(self, dataset_id: str, document_ids: list[str]) -> None:
         ...
 
     def close(self) -> None:

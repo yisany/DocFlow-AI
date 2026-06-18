@@ -18,7 +18,15 @@ class ConvertPipelineTest(TestCase):
     def test_markdown_filename_for_source_replaces_spaces_and_uses_md_suffix(self):
         filename = markdown_filename_for_source(Path("MDU-006_螺旋 风管安装.docx"))
 
-        self.assertEqual(filename, "README.md")
+        self.assertEqual(filename, "MDU-006_螺旋_风管安装.md")
+
+    def test_markdown_filename_for_source_prefers_explicit_output_stem(self):
+        filename = markdown_filename_for_source(
+            Path("550e8400-e29b-41d4-a716-446655440000_MDU-006_螺旋风管安装.docx"),
+            output_stem="MDU-006_螺旋风管安装",
+        )
+
+        self.assertEqual(filename, "MDU-006_螺旋风管安装.md")
 
     def test_make_output_dir_appends_sanitized_source_name(self):
         output_dir = make_output_dir(Path("output"), Path("MDU-006_螺旋 风管安装.docx"))
@@ -111,9 +119,9 @@ class ConvertPipelineTest(TestCase):
                 )
 
             self.assertTrue(result.markdown_path.exists())
-            self.assertEqual(result.markdown_path.name, "README.md")
-            self.assertEqual(result.kb_markdown_path.name, "README.kb.md")
-            self.assertEqual(result.ragflow_markdown_path.name, "README.ragflow.md")
+            self.assertEqual(result.markdown_path.name, "sample.md")
+            self.assertEqual(result.kb_markdown_path.name, "sample.kb.md")
+            self.assertEqual(result.ragflow_markdown_path.name, "sample.ragflow.md")
             self.assertTrue(result.images_json_path.exists())
             self.assertTrue(result.chunks_json_path.exists())
             self.assertTrue(result.ragflow_cleanup_report_path.exists())
@@ -181,7 +189,7 @@ class ConvertPipelineTest(TestCase):
             self.assertTrue((output / "intermediate" / "image_knowledge_blocks.json").exists())
             self.assertTrue((output / "intermediate" / "kb_quality_review.json").exists())
             self.assertTrue((output / "intermediate" / "markdown_structure_review.json").exists())
-            self.assertTrue((output / "intermediate" / "README.kb.before_cleanup.md").exists())
+            self.assertTrue((output / "intermediate" / "sample.kb.before_cleanup.md").exists())
             self.assertTrue((output / "intermediate" / "ragflow_cleanup_report.json").exists())
             self.assertTrue((output / "intermediate" / "ragflow_markdown_report.json").exists())
             self.assertEqual(
@@ -209,7 +217,7 @@ class ConvertPipelineTest(TestCase):
                 "10mm", (output / "intermediate" / "cleaned.md").read_text(encoding="utf-8")
             )
             self.assertTrue(result.markdown_path.exists())
-            self.assertEqual(result.markdown_path.name, "README.md")
+            self.assertEqual(result.markdown_path.name, "sample.md")
             self.assertTrue(result.kb_markdown_path.exists())
             self.assertTrue(result.ragflow_markdown_path.exists())
             self.assertTrue(result.images_json_path.exists())
@@ -217,7 +225,7 @@ class ConvertPipelineTest(TestCase):
             self.assertTrue(result.zip_path.exists())
             with zipfile.ZipFile(result.zip_path) as zf:
                 names = set(zf.namelist())
-            self.assertIn("output/README.ragflow.md", names)
+            self.assertIn("output/sample.ragflow.md", names)
             self.assertIn("output/intermediate/ragflow_cleanup_report.json", names)
             self.assertIn("output/intermediate/ragflow_markdown_report.json", names)
             render_pages.assert_called_once()
@@ -236,7 +244,7 @@ class ConvertPipelineTest(TestCase):
                 return NormalizedDocument(input_file, normalized_docx, None)
 
             def fake_kb(output_dir, intermediate_dir, readme_markdown, document_meta, **kwargs):
-                (output_dir / "README.kb.md").write_text(
+                (output_dir / kwargs["kb_markdown_name"]).write_text(
                     "# sample\n\n## 参考规范\n\n## 排水要求\n\n"
                     "风管低处需设置排水点，排水点样式详见照片。\n",
                     encoding="utf-8",
@@ -298,7 +306,10 @@ class ConvertPipelineTest(TestCase):
             def fake_kb(output_dir, intermediate_dir, readme_markdown, document_meta, **kwargs):
                 captured["readme"] = readme_markdown
                 captured["kwargs"] = kwargs
-                (output_dir / "README.kb.md").write_text(readme_markdown, encoding="utf-8")
+                (output_dir / kwargs["kb_markdown_name"]).write_text(
+                    readme_markdown,
+                    encoding="utf-8",
+                )
                 (output_dir / "images.json").write_text("[]", encoding="utf-8")
                 (output_dir / "chunks.json").write_text("[]", encoding="utf-8")
                 (intermediate_dir / "assets_manifest.json").write_text("[]", encoding="utf-8")
@@ -341,6 +352,7 @@ class ConvertPipelineTest(TestCase):
             self.assertIn("本章主要包括", readme)
             self.assertEqual(captured["readme"], readme)
             self.assertNotIn("vision_enabled", captured["kwargs"])
+            self.assertEqual(captured["kwargs"]["kb_markdown_name"], "sample.kb.md")
 
     def test_convert_document_writes_llm_review_and_fixed_intermediates(self):
         with TemporaryDirectory() as tmp:
@@ -380,7 +392,10 @@ class ConvertPipelineTest(TestCase):
                 **kwargs,
             ):
                 self.assertNotIn("vision_enabled", kwargs)
-                (output_dir / "README.kb.md").write_text(readme_markdown, encoding="utf-8")
+                (output_dir / kwargs["kb_markdown_name"]).write_text(
+                    readme_markdown,
+                    encoding="utf-8",
+                )
                 (output_dir / "images.json").write_text("[]", encoding="utf-8")
                 (output_dir / "chunks.json").write_text("[]", encoding="utf-8")
                 (intermediate_dir / "assets_manifest.json").write_text("[]", encoding="utf-8")
