@@ -15,6 +15,9 @@ from ragflow_client.models import (
     DatasetResponse,
     DocumentListResponse,
     DocumentResponse,
+    RetrievalHit,
+    RetrievalRequest,
+    RetrievalResponse,
 )
 
 __all__ = [
@@ -32,4 +35,7 @@ __all__ = [
     "RagflowServerError",
     "RagflowSettings",
     "RagflowTimeoutError",
+    "RetrievalHit",
+    "RetrievalRequest",
+    "RetrievalResponse",
 ]

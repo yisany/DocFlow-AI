@@ -4,7 +4,7 @@
 
 - 版本：v0.3
 - Feature 编号：002
-- 状态：ready
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_3_baseline.md`
 - 关联 mapping：`docs/mapping/v0_3_mapping.md`
 - 推荐分支：`feature/v0.3_retrieval_adapter`
@@ -62,9 +62,9 @@ conversation knowledge base
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 004 | `docs/task/v0_3/task_v0_3_004_ragflow_retrieval_client.md` | 扩展 RAGFlow 检索客户端协议和模型 | ready |
-| Task 005 | `docs/task/v0_3/task_v0_3_005_retrieval_normalization.md` | 实现检索命中到上下文和引用的归一化服务 | ready |
-| Task 006 | `docs/task/v0_3/task_v0_3_006_retrieval_tests.md` | 使用假客户端覆盖成功、空结果和错误场景 | ready |
+| Task 004 | `docs/task/v0_3/task_v0_3_004_ragflow_retrieval_client.md` | 扩展 RAGFlow 检索客户端协议和模型 | done |
+| Task 005 | `docs/task/v0_3/task_v0_3_005_retrieval_normalization.md` | 实现检索命中到上下文和引用的归一化服务 | done |
+| Task 006 | `docs/task/v0_3/task_v0_3_006_retrieval_tests.md` | 使用假客户端覆盖成功、空结果和错误场景 | done |
 
 ## 9. 依赖关系
 

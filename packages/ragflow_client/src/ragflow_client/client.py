@@ -14,6 +14,9 @@ from ragflow_client.models import (
     DatasetResponse,
     DocumentListResponse,
     DocumentResponse,
+    RetrievalHit,
+    RetrievalRequest,
+    RetrievalResponse,
 )
 from ragflow_client.protocol import HttpTransport
 from ragflow_client.transport import HttpxTransport
@@ -126,6 +129,22 @@ class HttpxRagflowClient:
         )
         self._handle_object_response(status, body)
 
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
+        payload: dict[str, Any] = {
+            "question": request.question,
+            "dataset_ids": list(request.dataset_ids),
+            "top_k": request.top_k,
+        }
+        if request.document_ids:
+            payload["document_ids"] = list(request.document_ids)
+        if request.similarity_threshold is not None:
+            payload["similarity_threshold"] = request.similarity_threshold
+        if request.vector_similarity_weight is not None:
+            payload["vector_similarity_weight"] = request.vector_similarity_weight
+
+        status, body = self.transport.request("POST", "/api/v1/retrieval", json=payload)
+        return _retrieval_response_from_dict(self._handle_object_response(status, body))
+
     def close(self) -> None:
         self.transport.close()
 
@@ -203,3 +222,42 @@ def _document_from_docs_response(data: dict[str, Any]) -> DocumentResponse:
     if not isinstance(docs, list) or not docs or not isinstance(docs[0], dict):
         raise RagflowResponseError("RAGFlow documents response must contain docs")
     return _document_from_dict(docs[0])
+
+
+def _retrieval_response_from_dict(data: dict[str, Any]) -> RetrievalResponse:
+    raw_hits = data.get("chunks", data.get("hits", ()))
+    if raw_hits is None:
+        raw_hits = ()
+    if not isinstance(raw_hits, list):
+        raise RagflowResponseError("RAGFlow retrieval response must contain a hits list")
+    hits = tuple(
+        _retrieval_hit_from_dict(item, index + 1)
+        for index, item in enumerate(raw_hits)
+        if isinstance(item, dict)
+    )
+    if len(hits) != len(raw_hits):
+        raise RagflowResponseError("RAGFlow retrieval hits must be objects")
+    return RetrievalResponse(hits=hits, total=int(data.get("total", len(hits))))
+
+
+def _retrieval_hit_from_dict(data: dict[str, Any], fallback_rank: int) -> RetrievalHit:
+    content = data.get("content", data.get("text", data.get("chunk_content", "")))
+    score = data.get("score", data.get("similarity", data.get("similarity_score")))
+    return RetrievalHit(
+        content=str(content or ""),
+        document_id=optional_str(data.get("document_id", data.get("doc_id"))),
+        document_name=optional_str(data.get("document_name", data.get("doc_name"))),
+        dataset_id=optional_str(data.get("dataset_id")),
+        chunk_id=optional_str(data.get("chunk_id", data.get("id"))),
+        section_title=optional_str(data.get("section_title", data.get("title"))),
+        score=float(score) if score is not None else None,
+        rank=int(data.get("rank", fallback_rank) or fallback_rank),
+        source=dict(data),
+    )
+
+
+def optional_str(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value)
+    return text if text else None
