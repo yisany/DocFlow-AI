@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     storage_root: Path = Path("storage")
     max_upload_bytes: int = 25 * 1024 * 1024
     ragflow_default_dataset_id: str = ""
+    llm_enabled: bool = False
+    llm_provider: str = ""
+    llm_base_url: str = ""
+    llm_model: str = ""
+    llm_api_key: str = ""
+    llm_timeout: float = 30.0
 
 
 @lru_cache

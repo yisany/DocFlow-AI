@@ -4,7 +4,7 @@
 
 - 版本：v0.3
 - Feature 编号：003
-- 状态：ready
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_3_baseline.md`
 - 关联 mapping：`docs/mapping/v0_3_mapping.md`
 - 推荐分支：`feature/v0.3_answer_generation`
@@ -65,9 +65,9 @@ question
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 007 | `docs/task/v0_3/task_v0_3_007_llm_settings_and_protocol.md` | 定义 LLM 配置、协议、事件和错误边界 | ready |
-| Task 008 | `docs/task/v0_3/task_v0_3_008_answer_orchestration_service.md` | 实现检索、prompt、模型流和消息持久化编排 | ready |
-| Task 009 | `docs/task/v0_3/task_v0_3_009_answer_generation_tests.md` | 使用假检索和假 LLM 覆盖回答编排测试 | ready |
+| Task 007 | `docs/task/v0_3/task_v0_3_007_llm_settings_and_protocol.md` | 定义 LLM 配置、协议、事件和错误边界 | done |
+| Task 008 | `docs/task/v0_3/task_v0_3_008_answer_orchestration_service.md` | 实现检索、prompt、模型流和消息持久化编排 | done |
+| Task 009 | `docs/task/v0_3/task_v0_3_009_answer_generation_tests.md` | 使用假检索和假 LLM 覆盖回答编排测试 | done |
 
 ## 9. 依赖关系
 
