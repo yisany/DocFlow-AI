@@ -21,7 +21,7 @@
 | Feature 001 | `docs/feature/v0_3/feature_v0_3_001_conversation_persistence.md` | 建立会话、消息和引用数据模型 | done |
 | Feature 002 | `docs/feature/v0_3/feature_v0_3_002_retrieval_adapter.md` | 封装知识库检索和结果转换 | done |
 | Feature 003 | `docs/feature/v0_3/feature_v0_3_003_answer_generation.md` | 编排检索上下文和模型回答 | done |
-| Feature 004 | `docs/feature/v0_3/feature_v0_3_004_sse_chat_api.md` | 提供可靠的流式问答 HTTP 契约 | ready |
+| Feature 004 | `docs/feature/v0_3/feature_v0_3_004_sse_chat_api.md` | 提供可靠的流式问答 HTTP 契约 | done |
 | Feature 005 | `docs/feature/v0_3/feature_v0_3_005_chat_workspace.md` | 展示会话、流式回答和引用来源 | ready |
 
 ## 4. Feature / Task / Status 映射
@@ -39,9 +39,9 @@
 | Feature 003 | Task 007 | `docs/task/v0_3/task_v0_3_007_llm_settings_and_protocol.md` | `docs/status/v0_3/status_task_v0_3_007_llm_settings_and_protocol.md` | done |
 | Feature 003 | Task 008 | `docs/task/v0_3/task_v0_3_008_answer_orchestration_service.md` | `docs/status/v0_3/status_task_v0_3_008_answer_orchestration_service.md` | done |
 | Feature 003 | Task 009 | `docs/task/v0_3/task_v0_3_009_answer_generation_tests.md` | `docs/status/v0_3/status_task_v0_3_009_answer_generation_tests.md` | done |
-| Feature 004 | Task 010 | `docs/task/v0_3/task_v0_3_010_sse_event_contract.md` | `docs/status/v0_3/status_task_v0_3_010_sse_event_contract.md` | ready |
-| Feature 004 | Task 011 | `docs/task/v0_3/task_v0_3_011_chat_stream_api.md` | `docs/status/v0_3/status_task_v0_3_011_chat_stream_api.md` | ready |
-| Feature 004 | Task 012 | `docs/task/v0_3/task_v0_3_012_chat_api_tests.md` | `docs/status/v0_3/status_task_v0_3_012_chat_api_tests.md` | ready |
+| Feature 004 | Task 010 | `docs/task/v0_3/task_v0_3_010_sse_event_contract.md` | `docs/status/v0_3/status_task_v0_3_010_sse_event_contract.md` | done |
+| Feature 004 | Task 011 | `docs/task/v0_3/task_v0_3_011_chat_stream_api.md` | `docs/status/v0_3/status_task_v0_3_011_chat_stream_api.md` | done |
+| Feature 004 | Task 012 | `docs/task/v0_3/task_v0_3_012_chat_api_tests.md` | `docs/status/v0_3/status_task_v0_3_012_chat_api_tests.md` | done |
 | Feature 005 | Task 013 | `docs/task/v0_3/task_v0_3_013_web_chat_api_client.md` | `docs/status/v0_3/status_task_v0_3_013_web_chat_api_client.md` | ready |
 | Feature 005 | Task 014 | `docs/task/v0_3/task_v0_3_014_web_chat_workspace.md` | `docs/status/v0_3/status_task_v0_3_014_web_chat_workspace.md` | ready |
 | Feature 005 | Task 015 | `docs/task/v0_3/task_v0_3_015_web_chat_states_tests.md` | `docs/status/v0_3/status_task_v0_3_015_web_chat_states_tests.md` | ready |
@@ -88,9 +88,9 @@ Feature 002 检索适配与引用归一化
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 3 | 2 | 0 |
-| Task | 16 | 9 | 7 | 0 |
-| Status | 16 | 9 | 7 | 0 |
+| Feature | 5 | 4 | 1 | 0 |
+| Task | 16 | 12 | 4 | 0 |
+| Status | 16 | 12 | 4 | 0 |
 
 ## 8. 状态说明
 
