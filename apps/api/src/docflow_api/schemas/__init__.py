@@ -1,3 +1,8 @@
+from docflow_api.schemas.chat import (
+    ChatCitationPayload,
+    ChatRequest,
+    ChatSseEvent,
+)
 from docflow_api.schemas.conversations import (
     ConversationCreateRequest,
     ConversationDetailResponse,
@@ -18,6 +23,9 @@ from docflow_api.schemas.documents import (
 
 __all__ = [
     "ArtifactResponse",
+    "ChatCitationPayload",
+    "ChatRequest",
+    "ChatSseEvent",
     "ConversationCreateRequest",
     "ConversationDetailResponse",
     "ConversationResponse",
