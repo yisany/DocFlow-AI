@@ -4,7 +4,7 @@
 
 - 版本：v0.3
 - 关联 baseline：`docs/baseline/v0_3_baseline.md`
-- 状态：ready
+- 状态：done
 - 创建时间：2026-06-18
 - 最后更新：2026-06-18
 
@@ -12,7 +12,7 @@
 
 | 类型 | 路径 | 状态 |
 | --- | --- | --- |
-| baseline | `docs/baseline/v0_3_baseline.md` | draft |
+| baseline | `docs/baseline/v0_3_baseline.md` | done |
 
 ## 3. Feature 信息
 
@@ -22,7 +22,7 @@
 | Feature 002 | `docs/feature/v0_3/feature_v0_3_002_retrieval_adapter.md` | 封装知识库检索和结果转换 | done |
 | Feature 003 | `docs/feature/v0_3/feature_v0_3_003_answer_generation.md` | 编排检索上下文和模型回答 | done |
 | Feature 004 | `docs/feature/v0_3/feature_v0_3_004_sse_chat_api.md` | 提供可靠的流式问答 HTTP 契约 | done |
-| Feature 005 | `docs/feature/v0_3/feature_v0_3_005_chat_workspace.md` | 展示会话、流式回答和引用来源 | ready |
+| Feature 005 | `docs/feature/v0_3/feature_v0_3_005_chat_workspace.md` | 展示会话、流式回答和引用来源 | done |
 
 ## 4. Feature / Task / Status 映射
 
@@ -42,10 +42,10 @@
 | Feature 004 | Task 010 | `docs/task/v0_3/task_v0_3_010_sse_event_contract.md` | `docs/status/v0_3/status_task_v0_3_010_sse_event_contract.md` | done |
 | Feature 004 | Task 011 | `docs/task/v0_3/task_v0_3_011_chat_stream_api.md` | `docs/status/v0_3/status_task_v0_3_011_chat_stream_api.md` | done |
 | Feature 004 | Task 012 | `docs/task/v0_3/task_v0_3_012_chat_api_tests.md` | `docs/status/v0_3/status_task_v0_3_012_chat_api_tests.md` | done |
-| Feature 005 | Task 013 | `docs/task/v0_3/task_v0_3_013_web_chat_api_client.md` | `docs/status/v0_3/status_task_v0_3_013_web_chat_api_client.md` | ready |
-| Feature 005 | Task 014 | `docs/task/v0_3/task_v0_3_014_web_chat_workspace.md` | `docs/status/v0_3/status_task_v0_3_014_web_chat_workspace.md` | ready |
-| Feature 005 | Task 015 | `docs/task/v0_3/task_v0_3_015_web_chat_states_tests.md` | `docs/status/v0_3/status_task_v0_3_015_web_chat_states_tests.md` | ready |
-| Feature 005 | Task 016 | `docs/task/v0_3/task_v0_3_016_v0_3_acceptance.md` | `docs/status/v0_3/status_task_v0_3_016_v0_3_acceptance.md` | ready |
+| Feature 005 | Task 013 | `docs/task/v0_3/task_v0_3_013_web_chat_api_client.md` | `docs/status/v0_3/status_task_v0_3_013_web_chat_api_client.md` | done |
+| Feature 005 | Task 014 | `docs/task/v0_3/task_v0_3_014_web_chat_workspace.md` | `docs/status/v0_3/status_task_v0_3_014_web_chat_workspace.md` | done |
+| Feature 005 | Task 015 | `docs/task/v0_3/task_v0_3_015_web_chat_states_tests.md` | `docs/status/v0_3/status_task_v0_3_015_web_chat_states_tests.md` | done |
+| Feature 005 | Task 016 | `docs/task/v0_3/task_v0_3_016_v0_3_acceptance.md` | `docs/status/v0_3/status_task_v0_3_016_v0_3_acceptance.md` | done |
 
 ## 5. 推荐执行顺序
 
@@ -88,13 +88,13 @@ Feature 002 检索适配与引用归一化
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
-| Feature | 5 | 4 | 1 | 0 |
-| Task | 16 | 12 | 4 | 0 |
-| Status | 16 | 12 | 4 | 0 |
+| Feature | 5 | 5 | 0 | 0 |
+| Task | 16 | 16 | 0 | 0 |
+| Status | 16 | 16 | 0 | 0 |
 
 ## 8. 状态说明
 
-- v0.3 baseline 当前仍为 `draft`，本 mapping 和 feature / task 文档已按 baseline 范围拆解为 `ready`。
+- v0.3 baseline 已完成，Feature 001-005 与 Task 001-016 均已有对应 status。
 - 所有任务默认使用 mock、假客户端或假模型隔离真实 RAGFlow 和 LLM 服务。
 - 不自动创建分支、合并到 `dev`、创建 release 或发布版本。
 - 如果执行期间发现 v0.2 入库能力未满足问答前置条件，应在对应 task status 中记录阻塞或调整建议。

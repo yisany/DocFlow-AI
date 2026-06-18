@@ -1,6 +1,9 @@
 import type {
   ApiErrorEnvelope,
   Artifact,
+  ChatSseEvent,
+  Conversation,
+  ConversationDetail,
   DocumentDetail,
   DocumentListItem,
   DocumentUploadResponse,
@@ -57,6 +60,44 @@ export async function retryIndexingRecord(indexingRecordId: string): Promise<Ind
 
 export async function listArtifacts(documentId: string): Promise<Artifact[]> {
   return requestJson(`/documents/${documentId}/artifacts`)
+}
+
+export async function createConversation(title?: string): Promise<Conversation> {
+  return requestJson('/conversations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  })
+}
+
+export async function listConversations(page = 1, pageSize = 20): Promise<PageResponse<Conversation>> {
+  return requestJson(`/conversations?page=${page}&page_size=${pageSize}`)
+}
+
+export async function getConversation(conversationId: string): Promise<ConversationDetail> {
+  return requestJson(`/conversations/${conversationId}`)
+}
+
+export async function streamChatAnswer(
+  conversationId: string,
+  question: string,
+  onEvent: (event: ChatSseEvent) => void,
+): Promise<void> {
+  const response = await fetch(`${API_PREFIX}/conversations/${conversationId}/chat/stream`, {
+    method: 'POST',
+    headers: {
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ question }),
+  })
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
+  if (response.body === null) {
+    throw new DocFlowApiError('stream_unavailable', '浏览器不支持流式响应', response.status)
+  }
+  await readSseStream(response.body, onEvent)
 }
 
 export async function fetchArtifactText(artifactId: string): Promise<string> {
@@ -117,6 +158,45 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw await toApiError(response)
   }
   return response.json() as Promise<T>
+}
+
+async function readSseStream(
+  body: ReadableStream<Uint8Array>,
+  onEvent: (event: ChatSseEvent) => void,
+): Promise<void> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) {
+      break
+    }
+    buffer += decoder.decode(value, { stream: true })
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() ?? ''
+    for (const part of parts) {
+      const event = parseSseEvent(part)
+      if (event !== null) {
+        onEvent(event)
+      }
+    }
+  }
+  buffer += decoder.decode()
+  const event = parseSseEvent(buffer)
+  if (event !== null) {
+    onEvent(event)
+  }
+}
+
+function parseSseEvent(block: string): ChatSseEvent | null {
+  const dataLine = block
+    .split('\n')
+    .find((line) => line.startsWith('data: '))
+  if (dataLine === undefined) {
+    return null
+  }
+  return JSON.parse(dataLine.slice('data: '.length)) as ChatSseEvent
 }
 
 async function toApiError(response: Response): Promise<DocFlowApiError> {

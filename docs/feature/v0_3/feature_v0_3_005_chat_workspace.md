@@ -4,7 +4,7 @@
 
 - 版本：v0.3
 - Feature 编号：005
-- 状态：ready
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_3_baseline.md`
 - 关联 mapping：`docs/mapping/v0_3_mapping.md`
 - 推荐分支：`feature/v0.3_chat_workspace`
@@ -66,10 +66,10 @@ select/create conversation
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 013 | `docs/task/v0_3/task_v0_3_013_web_chat_api_client.md` | 增加 Web 会话、消息和 SSE API 客户端 | ready |
-| Task 014 | `docs/task/v0_3/task_v0_3_014_web_chat_workspace.md` | 实现会话列表、历史消息、流式回答和引用展示 | ready |
-| Task 015 | `docs/task/v0_3/task_v0_3_015_web_chat_states_tests.md` | 覆盖前端状态、错误处理和构建验证 | ready |
-| Task 016 | `docs/task/v0_3/task_v0_3_016_v0_3_acceptance.md` | 完成 v0.3 文档、测试和验收收口 | ready |
+| Task 013 | `docs/task/v0_3/task_v0_3_013_web_chat_api_client.md` | 增加 Web 会话、消息和 SSE API 客户端 | done |
+| Task 014 | `docs/task/v0_3/task_v0_3_014_web_chat_workspace.md` | 实现会话列表、历史消息、流式回答和引用展示 | done |
+| Task 015 | `docs/task/v0_3/task_v0_3_015_web_chat_states_tests.md` | 覆盖前端状态、错误处理和构建验证 | done |
+| Task 016 | `docs/task/v0_3/task_v0_3_016_v0_3_acceptance.md` | 完成 v0.3 文档、测试和验收收口 | done |
 
 ## 9. 依赖关系
 

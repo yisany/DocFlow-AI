@@ -3,20 +3,35 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import {
   artifactDownloadUrl,
+  createConversation,
   createIndexingRecord,
   createParseJob,
   DocFlowApiError,
   fetchArtifactText,
+  getConversation,
   getDocument,
   getParseJob,
   listIndexingRecords,
   listArtifacts,
+  listConversations,
   listDocuments,
   retryIndexingRecord,
   retryParseJob,
+  streamChatAnswer,
   uploadDocument,
 } from './api/client'
-import type { Artifact, DocumentDetail, DocumentListItem, IndexingRecord, ParseJob } from './api/types'
+import type {
+  Artifact,
+  ChatCitation,
+  ChatMessage,
+  ChatSseEvent,
+  Conversation,
+  ConversationDetail,
+  DocumentDetail,
+  DocumentListItem,
+  IndexingRecord,
+  ParseJob,
+} from './api/types'
 import { useParseJobPolling } from './composables/useParseJobPolling'
 
 const documents = ref<DocumentListItem[]>([])
@@ -25,14 +40,22 @@ const currentJob = ref<ParseJob | null>(null)
 const indexingRecords = ref<IndexingRecord[]>([])
 const artifacts = ref<Artifact[]>([])
 const markdownPreview = ref('')
+const conversations = ref<Conversation[]>([])
+const selectedConversation = ref<ConversationDetail | null>(null)
+const chatDraft = ref('')
+const streamingMessageId = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const isLoadingDocuments = ref(false)
+const isLoadingConversations = ref(false)
+const isLoadingMessages = ref(false)
 const isUploading = ref(false)
 const isDragActive = ref(false)
 const isLoadingArtifacts = ref(false)
 const isLoadingIndexing = ref(false)
 const isSubmittingIndexing = ref(false)
+const isCreatingConversation = ref(false)
+const isSendingQuestion = ref(false)
 const uploadProgress = ref<number | null>(null)
 const errorMessage = ref('')
 const noticeMessage = ref('')
@@ -78,14 +101,195 @@ const canRetryIndexing = computed(
 const selectedDocumentDisplayStatus = computed(() =>
   documentDisplayStatus(selectedDocument.value),
 )
+const canSendQuestion = computed(
+  () => selectedConversation.value !== null && chatDraft.value.trim().length > 0 && !isSendingQuestion.value,
+)
 
 onMounted(() => {
   void refreshDocuments()
+  void refreshConversations()
 })
 
 onBeforeUnmount(() => {
   stopIndexingPolling()
 })
+
+async function refreshConversations(selectId?: string) {
+  isLoadingConversations.value = true
+  try {
+    const page = await listConversations(1, 50)
+    conversations.value = page.items
+    const nextId = selectId ?? selectedConversation.value?.id ?? page.items[0]?.id
+    if (nextId !== undefined) {
+      await selectConversation(nextId)
+    } else {
+      selectedConversation.value = null
+    }
+  } catch (error) {
+    showError(error)
+  } finally {
+    isLoadingConversations.value = false
+  }
+}
+
+async function startConversation() {
+  clearMessages()
+  isCreatingConversation.value = true
+  try {
+    const conversation = await createConversation('知识库问答')
+    noticeMessage.value = '会话已创建'
+    await refreshConversations(conversation.id)
+  } catch (error) {
+    showError(error)
+  } finally {
+    isCreatingConversation.value = false
+  }
+}
+
+async function selectConversation(conversationId: string) {
+  isLoadingMessages.value = true
+  try {
+    selectedConversation.value = await getConversation(conversationId)
+  } catch (error) {
+    showError(error)
+  } finally {
+    isLoadingMessages.value = false
+  }
+}
+
+async function sendQuestion() {
+  const conversation = selectedConversation.value
+  const question = chatDraft.value.trim()
+  if (conversation === null || question.length === 0) {
+    return
+  }
+  clearMessages()
+  isSendingQuestion.value = true
+  chatDraft.value = ''
+  const userMessage = optimisticMessage(conversation.id, 'user', question, 'completed')
+  selectedConversation.value = {
+    ...conversation,
+    messages: [...conversation.messages, userMessage],
+  }
+  try {
+    await streamChatAnswer(conversation.id, question, handleChatEvent)
+    await selectConversation(conversation.id)
+  } catch (error) {
+    showError(error)
+  } finally {
+    isSendingQuestion.value = false
+    streamingMessageId.value = null
+  }
+}
+
+function handleChatEvent(event: ChatSseEvent) {
+  if (selectedConversation.value === null || event.conversation_id !== selectedConversation.value.id) {
+    return
+  }
+  const messageId = event.message_id ?? streamingMessageId.value
+  if (event.event_type === 'start' && event.message_id !== null) {
+    streamingMessageId.value = event.message_id
+    upsertChatMessage(
+      optimisticMessage(event.conversation_id, 'assistant', '', 'streaming', event.message_id),
+    )
+  }
+  if (event.event_type === 'delta') {
+    appendAssistantDelta(messageId, event.delta ?? '')
+  }
+  if (event.event_type === 'citation' && event.citation !== null) {
+    appendAssistantCitation(messageId, event.citation)
+  }
+  if (event.event_type === 'done' && messageId !== null) {
+    upsertChatMessage(
+      optimisticMessage(
+        event.conversation_id,
+        'assistant',
+        event.answer ?? '',
+        'completed',
+        messageId,
+      ),
+    )
+    noticeMessage.value = '回答完成'
+  }
+  if (event.event_type === 'error' && messageId !== null) {
+    upsertChatMessage(
+      optimisticMessage(
+        event.conversation_id,
+        'assistant',
+        '',
+        'failed',
+        messageId,
+        event.error_message ?? '回答失败',
+      ),
+    )
+    errorMessage.value = event.error_message ?? '回答失败'
+  }
+}
+
+function upsertChatMessage(message: ChatMessage) {
+  if (selectedConversation.value === null) {
+    return
+  }
+  const messages = [...selectedConversation.value.messages]
+  const index = messages.findIndex((item) => item.id === message.id)
+  if (index >= 0) {
+    const previous = messages[index]
+    messages.splice(index, 1, {
+      ...previous,
+      ...message,
+      citations: message.citations.length > 0 ? message.citations : previous.citations,
+    })
+  } else {
+    messages.push(message)
+  }
+  selectedConversation.value = { ...selectedConversation.value, messages }
+}
+
+function appendAssistantDelta(messageId: string | null, delta: string) {
+  if (selectedConversation.value === null || messageId === null || delta.length === 0) {
+    return
+  }
+  const messages = selectedConversation.value.messages.map((message) =>
+    message.id === messageId
+      ? { ...message, content: `${message.content}${delta}`, status: 'streaming' }
+      : message,
+  )
+  selectedConversation.value = { ...selectedConversation.value, messages }
+}
+
+function appendAssistantCitation(messageId: string | null, citation: ChatCitation) {
+  if (selectedConversation.value === null || messageId === null) {
+    return
+  }
+  const messages = selectedConversation.value.messages.map((message) =>
+    message.id === messageId
+      ? { ...message, citations: [...message.citations, citation] }
+      : message,
+  )
+  selectedConversation.value = { ...selectedConversation.value, messages }
+}
+
+function optimisticMessage(
+  conversationId: string,
+  role: ChatMessage['role'],
+  content: string,
+  status: string,
+  id = `local-${role}-${Date.now()}`,
+  error: string | null = null,
+): ChatMessage {
+  const now = new Date().toISOString()
+  return {
+    id,
+    conversation_id: conversationId,
+    role,
+    content,
+    status,
+    error_message: error,
+    citations: [],
+    created_at: now,
+    updated_at: now,
+  }
+}
 
 async function refreshDocuments(selectId?: string) {
   isLoadingDocuments.value = true
@@ -390,6 +594,30 @@ function indexingStatusLabel(status?: string) {
   }
   return labels[status ?? ''] ?? '未入库'
 }
+
+function messageRoleLabel(role: string) {
+  const labels: Record<string, string> = {
+    user: '用户',
+    assistant: '助手',
+    system: '系统',
+  }
+  return labels[role] ?? role
+}
+
+function messageStatusLabel(status?: string) {
+  const labels: Record<string, string> = {
+    pending: '等待中',
+    streaming: '生成中',
+    completed: '完成',
+    failed: '失败',
+    cancelled: '已取消',
+  }
+  return labels[status ?? ''] ?? '未知'
+}
+
+function citationTitle(citation: ChatCitation) {
+  return citation.document_title ?? citation.section_title ?? citation.chunk_id ?? '未命名来源'
+}
 </script>
 
 <template>
@@ -404,6 +632,7 @@ function indexingStatusLabel(status?: string) {
         <a class="nav-item active" href="#documents">文档工作台</a>
         <a class="nav-item" href="#artifacts">解析产物</a>
         <a class="nav-item" href="#indexing">知识库入库</a>
+        <a class="nav-item" href="#chat">知识库问答</a>
         <a class="nav-item" href="#status">任务状态</a>
       </nav>
 
@@ -624,9 +853,106 @@ function indexingStatusLabel(status?: string) {
         </div>
       </section>
 
+      <section class="chat-workspace" id="chat" aria-label="知识库问答">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">KNOWLEDGE CHAT</p>
+            <h2>知识库问答</h2>
+          </div>
+          <button
+            class="primary-action"
+            type="button"
+            @click="startConversation"
+            :disabled="isCreatingConversation"
+          >
+            新建会话
+          </button>
+        </div>
+
+        <div class="chat-layout">
+          <aside class="conversation-list" aria-label="会话列表">
+            <div class="chat-subheading">
+              <strong>会话</strong>
+              <button
+                class="text-action"
+                type="button"
+                @click="refreshConversations()"
+                :disabled="isLoadingConversations"
+              >
+                刷新
+              </button>
+            </div>
+            <p v-if="isLoadingConversations" class="empty-state">正在加载会话...</p>
+            <p v-else-if="conversations.length === 0" class="empty-state">暂无会话，先创建一个。</p>
+            <button
+              v-for="conversation in conversations"
+              v-else
+              :key="conversation.id"
+              class="conversation-row"
+              :class="{ selected: conversation.id === selectedConversation?.id }"
+              type="button"
+              @click="selectConversation(conversation.id)"
+            >
+              <span>{{ conversation.title ?? '知识库问答' }}</span>
+              <small>{{ conversation.ragflow_dataset_id }}</small>
+            </button>
+          </aside>
+
+          <div class="chat-panel">
+            <div class="chat-thread" aria-live="polite">
+              <p v-if="isLoadingMessages" class="empty-state">正在加载消息...</p>
+              <p v-else-if="selectedConversation === null" class="empty-state">
+                选择或创建会话后开始提问。
+              </p>
+              <p v-else-if="selectedConversation.messages.length === 0" class="empty-state">
+                当前会话暂无消息。
+              </p>
+              <article
+                v-for="message in selectedConversation?.messages ?? []"
+                v-else
+                :key="message.id"
+                class="chat-message"
+                :class="message.role"
+              >
+                <header>
+                  <strong>{{ messageRoleLabel(message.role) }}</strong>
+                  <span>{{ messageStatusLabel(message.status) }}</span>
+                </header>
+                <p>{{ message.content || (message.status === 'streaming' ? '正在生成...' : '暂无内容') }}</p>
+                <p v-if="message.error_message" class="chat-error">{{ message.error_message }}</p>
+                <div v-if="message.citations.length > 0" class="citation-list">
+                  <div v-for="citation in message.citations" :key="`${message.id}-${citation.rank}-${citation.chunk_id}`">
+                    <strong>{{ citationTitle(citation) }}</strong>
+                    <small v-if="citation.section_title">{{ citation.section_title }}</small>
+                    <p v-if="citation.excerpt">{{ citation.excerpt }}</p>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <form class="chat-composer" @submit.prevent="sendQuestion">
+              <label class="visually-hidden" for="chat-question">输入问题</label>
+              <textarea
+                id="chat-question"
+                v-model="chatDraft"
+                rows="3"
+                placeholder="基于当前知识库提问"
+                :disabled="selectedConversation === null || isSendingQuestion"
+              ></textarea>
+              <div class="composer-actions">
+                <span>{{ streamingMessageId ? '正在接收流式回答' : 'SSE /api' }}</span>
+                <button class="primary-action" type="submit" :disabled="!canSendQuestion">
+                  发送问题
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
       <footer class="workspace-foot">
         <span>API · Worker · Local Storage</span>
-        <span>v0.2 RAGFlow 入库闭环</span>
+        <span>v0.3 知识库问答闭环</span>
       </footer>
     </main>
   </div>

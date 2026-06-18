@@ -86,3 +86,53 @@ export interface UploadProgress {
   total: number
   percent: number
 }
+
+export interface Conversation {
+  id: string
+  title: string | null
+  ragflow_dataset_id: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: ChatMessage[]
+}
+
+export interface ChatCitation {
+  id?: string
+  message_id?: string
+  document_id: string | null
+  document_version_id: string | null
+  document_title: string | null
+  section_title: string | null
+  chunk_id: string | null
+  excerpt: string | null
+  rank: number
+  source_snapshot: Record<string, unknown> | null
+  created_at?: string
+}
+
+export interface ChatMessage {
+  id: string
+  conversation_id: string
+  role: 'user' | 'assistant' | 'system'
+  content: string
+  status: string
+  error_message: string | null
+  citations: ChatCitation[]
+  created_at: string
+  updated_at: string
+}
+
+export type ChatSseEventType = 'start' | 'delta' | 'citation' | 'done' | 'error'
+
+export interface ChatSseEvent {
+  conversation_id: string
+  message_id: string | null
+  event_type: ChatSseEventType
+  delta: string | null
+  answer: string | null
+  citation: ChatCitation | null
+  error_message: string | null
+}
