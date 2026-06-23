@@ -42,3 +42,21 @@ def test_llm_settings_read_docflow_env(monkeypatch) -> None:
     assert settings.llm_model == "model-a"
     assert settings.llm_api_key == "secret-key"
     assert settings.llm_timeout == 12.5
+
+
+def test_llm_settings_read_legacy_env(monkeypatch) -> None:
+    monkeypatch.setenv("LLM_ENABLE", "true")
+    monkeypatch.setenv("LLM_PROVIDER", "deepseek")
+    monkeypatch.setenv("LLM_BASE_URL", "https://llm.example.test")
+    monkeypatch.setenv("LLM_MODEL", "model-a")
+    monkeypatch.setenv("LLM_API_KEY", "secret-key")
+    monkeypatch.setenv("LLM_TIMEOUT", "12.5")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.llm_enabled is True
+    assert settings.llm_provider == "deepseek"
+    assert settings.llm_base_url == "https://llm.example.test"
+    assert settings.llm_model == "model-a"
+    assert settings.llm_api_key == "secret-key"
+    assert settings.llm_timeout == 12.5

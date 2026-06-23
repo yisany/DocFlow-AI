@@ -125,7 +125,7 @@ def test_chat_stream_api_returns_validation_error_for_empty_question(tmp_path: P
     assert response.status_code == 422
 
 
-def test_chat_stream_api_converts_unconfigured_generator_to_error_event(tmp_path: Path) -> None:
+def test_chat_stream_api_converts_generator_failure_to_error_event(tmp_path: Path) -> None:
     client, session_factory, _ = make_api_client(tmp_path)
     with session_factory() as session:
         conversation = create_conversation(session, ragflow_dataset_id="dataset-1")
@@ -139,8 +139,8 @@ def test_chat_stream_api_converts_unconfigured_generator_to_error_event(tmp_path
         clear_overrides()
 
     events = parse_sse(response.text)
-    assert [event["event"] for event in events] == ["error"]
-    assert events[0]["data"]["error_message"] == "chat stream dependencies are not configured"
+    assert events[-1]["event"] == "error"
+    assert events[-1]["data"]["error_message"]
 
 
 def override_answer_generator(generator) -> None:

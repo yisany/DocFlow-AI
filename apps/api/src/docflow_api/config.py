@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,12 +20,30 @@ class Settings(BaseSettings):
     storage_root: Path = Path("storage")
     max_upload_bytes: int = 25 * 1024 * 1024
     ragflow_default_dataset_id: str = ""
-    llm_enabled: bool = False
-    llm_provider: str = ""
-    llm_base_url: str = ""
-    llm_model: str = ""
-    llm_api_key: str = ""
-    llm_timeout: float = 30.0
+    llm_enabled: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("DOCFLOW_LLM_ENABLED", "LLM_ENABLE"),
+    )
+    llm_provider: str = Field(
+        default="",
+        validation_alias=AliasChoices("DOCFLOW_LLM_PROVIDER", "LLM_PROVIDER"),
+    )
+    llm_base_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("DOCFLOW_LLM_BASE_URL", "LLM_BASE_URL"),
+    )
+    llm_model: str = Field(
+        default="",
+        validation_alias=AliasChoices("DOCFLOW_LLM_MODEL", "LLM_MODEL"),
+    )
+    llm_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("DOCFLOW_LLM_API_KEY", "LLM_API_KEY"),
+    )
+    llm_timeout: float = Field(
+        default=30.0,
+        validation_alias=AliasChoices("DOCFLOW_LLM_TIMEOUT", "LLM_TIMEOUT"),
+    )
 
 
 @lru_cache
