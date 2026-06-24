@@ -4,7 +4,7 @@
 
 - 版本：v0.3.1
 - Task 编号：003
-- 状态：ready
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_3_1_baseline.md`
 - 关联 feature：`docs/feature/v0_3_1/feature_v0_3_1_001_naive_ui_design_system.md`
 - 关联 mapping：`docs/mapping/v0_3_1_mapping.md`

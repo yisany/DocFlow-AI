@@ -3,7 +3,7 @@
 ## 1. 文档信息
 
 - 版本：v0.3.1
-- 状态：ready
+- 状态：done
 - 创建时间：2026-06-24
 - 最后更新：2026-06-24
 - 关联 mapping：docs/mapping/v0_3_1_mapping.md
@@ -83,11 +83,11 @@
 
 | Feature | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | docs/feature/v0_3_1/feature_v0_3_1_001_naive_ui_design_system.md | 引入 Naive UI，建立主题、基础布局和通用组件规范 | ready |
-| Feature 002 | docs/feature/v0_3_1/feature_v0_3_1_002_app_shell_overview_dashboard.md | 建立 AppShell 与工作台总览页 | ready |
-| Feature 003 | docs/feature/v0_3_1/feature_v0_3_1_003_document_parsing_workbench.md | 优化文档上传、解析、预览和产物操作体验 | ready |
-| Feature 004 | docs/feature/v0_3_1/feature_v0_3_1_004_knowledge_publishing_center.md | 优化 RAGFlow 入库发布中心和任务状态展示 | ready |
-| Feature 005 | docs/feature/v0_3_1/feature_v0_3_1_005_chat_citation_workspace.md | 优化知识库问答页面与引用证据面板 | ready |
+| Feature 001 | docs/feature/v0_3_1/feature_v0_3_1_001_naive_ui_design_system.md | 引入 Naive UI，建立主题、基础布局和通用组件规范 | done |
+| Feature 002 | docs/feature/v0_3_1/feature_v0_3_1_002_app_shell_overview_dashboard.md | 建立 AppShell 与工作台总览页 | done |
+| Feature 003 | docs/feature/v0_3_1/feature_v0_3_1_003_document_parsing_workbench.md | 优化文档上传、解析、预览和产物操作体验 | done |
+| Feature 004 | docs/feature/v0_3_1/feature_v0_3_1_004_knowledge_publishing_center.md | 优化 RAGFlow 入库发布中心和任务状态展示 | done |
+| Feature 005 | docs/feature/v0_3_1/feature_v0_3_1_005_chat_citation_workspace.md | 优化知识库问答页面与引用证据面板 | done |
 
 ## 8. 关键设计
 

@@ -4,7 +4,7 @@
 
 - 版本：v0.3.1
 - Feature 编号：004
-- 状态：ready
+- 状态：done
 - 关联 baseline：docs/baseline/v0_3_1_baseline.md
 - 关联 mapping：docs/mapping/v0_3_1_mapping.md
 - 推荐分支：feature/v0.3.1_knowledge_publishing_center
@@ -112,9 +112,9 @@ v0.3 已完成 RAGFlow 入库相关能力，但从用户视角看，入库过程
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 010 | docs/task/v0_3_1/task_v0_3_1_010_add_publishing_center_layout.md | 新增发布中心页面和状态概览 | ready |
-| Task 011 | docs/task/v0_3_1/task_v0_3_1_011_optimize_indexing_record_list.md | 优化入库记录列表、同步和重试操作 | ready |
-| Task 012 | docs/task/v0_3_1/task_v0_3_1_012_add_indexing_detail_drawer.md | 新增入库详情抽屉和错误展示 | ready |
+| Task 010 | docs/task/v0_3_1/task_v0_3_1_010_add_publishing_center_layout.md | 新增发布中心页面和状态概览 | done |
+| Task 011 | docs/task/v0_3_1/task_v0_3_1_011_optimize_indexing_record_list.md | 优化入库记录列表、同步和重试操作 | done |
+| Task 012 | docs/task/v0_3_1/task_v0_3_1_012_add_indexing_detail_drawer.md | 新增入库详情抽屉和错误展示 | done |
 
 ## 9. 验收标准
 
