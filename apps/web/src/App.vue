@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { NButton, NCard, NProgress } from 'naive-ui'
 
 import {
   artifactDownloadUrl,
@@ -11,15 +12,21 @@ import {
   getConversation,
   getDocument,
   getParseJob,
-  listIndexingRecords,
   listArtifacts,
   listConversations,
   listDocuments,
+  listIndexingRecords,
   retryIndexingRecord,
   retryParseJob,
   streamChatAnswer,
   uploadDocument,
 } from './api/client'
+import EmptyState from './components/common/EmptyState.vue'
+import ErrorNotice from './components/common/ErrorNotice.vue'
+import LoadingBlock from './components/common/LoadingBlock.vue'
+import StatusBadge from './components/common/StatusBadge.vue'
+import AppProvider from './components/providers/AppProvider.vue'
+import { useParseJobPolling } from './composables/useParseJobPolling'
 import type {
   Artifact,
   ChatCitation,
@@ -32,7 +39,6 @@ import type {
   IndexingRecord,
   ParseJob,
 } from './api/types'
-import { useParseJobPolling } from './composables/useParseJobPolling'
 
 const documents = ref<DocumentListItem[]>([])
 const selectedDocument = ref<DocumentDetail | null>(null)
@@ -102,7 +108,10 @@ const selectedDocumentDisplayStatus = computed(() =>
   documentDisplayStatus(selectedDocument.value),
 )
 const canSendQuestion = computed(
-  () => selectedConversation.value !== null && chatDraft.value.trim().length > 0 && !isSendingQuestion.value,
+  () =>
+    selectedConversation.value !== null &&
+    chatDraft.value.trim().length > 0 &&
+    !isSendingQuestion.value,
 )
 
 onMounted(() => {
@@ -573,10 +582,7 @@ function documentDisplayStatus(document?: DocumentListItem | DocumentDetail | nu
   if (document === undefined || document === null) {
     return undefined
   }
-  if (
-    document.id === selectedDocument.value?.id &&
-    currentIndexingRecord.value?.status === 'ready'
-  ) {
+  if (document.id === selectedDocument.value?.id && currentIndexingRecord.value?.status === 'ready') {
     return 'indexed'
   }
   return document.status
@@ -618,342 +624,413 @@ function messageStatusLabel(status?: string) {
 function citationTitle(citation: ChatCitation) {
   return citation.document_title ?? citation.section_title ?? citation.chunk_id ?? '未命名来源'
 }
+
+function documentStatusTone(status?: string) {
+  const toneMap: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'error'> = {
+    uploaded: 'neutral',
+    parsing: 'info',
+    parsed: 'success',
+    indexed: 'success',
+    failed: 'error',
+  }
+  return toneMap[status ?? ''] ?? 'warning'
+}
+
+function indexingStatusTone(status?: string) {
+  const toneMap: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'error'> = {
+    pending: 'neutral',
+    submitting: 'info',
+    parsing: 'info',
+    indexing: 'info',
+    ready: 'success',
+    failed: 'error',
+    superseded: 'warning',
+  }
+  return toneMap[status ?? ''] ?? 'warning'
+}
+
+function messageStatusTone(status?: string) {
+  const toneMap: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'error'> = {
+    pending: 'neutral',
+    streaming: 'info',
+    completed: 'success',
+    failed: 'error',
+    cancelled: 'warning',
+  }
+  return toneMap[status ?? ''] ?? 'warning'
+}
 </script>
 
 <template>
-  <div class="shell">
-    <aside class="sidebar">
-      <a class="brand" href="#documents" aria-label="DocFlow AI 首页">
-        <span class="brand-mark">D</span>
-        <span>DocFlow AI</span>
-      </a>
+  <AppProvider>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="#documents" aria-label="DocFlow AI 首页">
+          <span class="brand-mark">D</span>
+          <span>DocFlow AI</span>
+        </a>
 
-      <nav class="nav" aria-label="主导航">
-        <a class="nav-item active" href="#documents">文档工作台</a>
-        <a class="nav-item" href="#artifacts">解析产物</a>
-        <a class="nav-item" href="#indexing">知识库入库</a>
-        <a class="nav-item" href="#chat">知识库问答</a>
-        <a class="nav-item" href="#status">任务状态</a>
-      </nav>
+        <nav class="nav" aria-label="主导航">
+          <a class="nav-item active" href="#documents">文档工作台</a>
+          <a class="nav-item" href="#artifacts">解析产物</a>
+          <a class="nav-item" href="#indexing">知识库入库</a>
+          <a class="nav-item" href="#chat">知识库问答</a>
+          <a class="nav-item" href="#status">任务状态</a>
+        </nav>
 
-      <div class="sidebar-foot">
-        <span class="service-dot"></span>
-        API /api
-      </div>
-    </aside>
-
-    <main class="workspace" id="documents">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">DOCUMENT OPERATIONS</p>
-          <h1>文档工作台</h1>
+        <div class="sidebar-foot">
+          <span class="service-dot"></span>
+          API /api
         </div>
-        <button class="primary-action" type="button" @click="openFilePicker" :disabled="isUploading">
-          上传 DOCX
-        </button>
-      </header>
+      </aside>
 
-      <section
-        class="upload-zone"
-        :class="{ dragging: isDragActive }"
-        aria-label="上传文档"
-        @dragover.prevent="isDragActive = true"
-        @dragleave.prevent="isDragActive = false"
-        @drop.prevent="handleDrop"
-      >
-        <input
-          ref="fileInput"
-          class="visually-hidden"
-          type="file"
-          accept=".docx"
-          @change="handleFileInput"
-        />
-        <div class="upload-copy">
-          <span class="step-number">01</span>
+      <main class="workspace" id="documents">
+        <header class="topbar">
           <div>
-            <h2>上传 DOCX 并创建文档记录</h2>
-            <p>选择或拖入 DOCX 文件，上传后可创建后台解析任务并查看产物。</p>
+            <p class="eyebrow">DOCUMENT OPERATIONS</p>
+            <h1>文档工作台</h1>
           </div>
-        </div>
-        <div class="upload-actions">
-          <span v-if="uploadProgress !== null" class="upload-progress">{{ uploadProgress }}%</span>
-          <button class="secondary-action" type="button" @click="openFilePicker" :disabled="isUploading">
-            选择文件
-          </button>
-        </div>
-      </section>
+          <NButton class="primary-action" type="primary" round @click="openFilePicker" :disabled="isUploading">
+            上传 DOCX
+          </NButton>
+        </header>
 
-      <p v-if="errorMessage" class="message error" role="alert">{{ errorMessage }}</p>
-      <p v-if="noticeMessage" class="message success" role="status">{{ noticeMessage }}</p>
-
-      <section class="workspace-grid">
-        <div class="document-list" aria-label="文档列表">
-          <div class="section-heading compact">
+        <section
+          class="upload-zone"
+          :class="{ dragging: isDragActive }"
+          aria-label="上传文档"
+          @dragover.prevent="isDragActive = true"
+          @dragleave.prevent="isDragActive = false"
+          @drop.prevent="handleDrop"
+        >
+          <input
+            ref="fileInput"
+            class="visually-hidden"
+            type="file"
+            accept=".docx"
+            @change="handleFileInput"
+          />
+          <div class="upload-copy">
+            <span class="step-number">01</span>
             <div>
-              <p class="eyebrow">DOCUMENTS</p>
-              <h2>文档列表</h2>
-            </div>
-            <button class="text-action" type="button" @click="refreshDocuments()" :disabled="isLoadingDocuments">
-              刷新
-            </button>
-          </div>
-
-          <p v-if="isLoadingDocuments" class="empty-state">正在加载文档...</p>
-          <p v-else-if="documents.length === 0" class="empty-state">暂无文档，先上传一个 DOCX。</p>
-          <button
-            v-for="document in documents"
-            v-else
-            :key="document.id"
-            class="document-row"
-            :class="{ selected: document.id === selectedDocument?.id }"
-            type="button"
-            @click="selectDocument(document.id)"
-          >
-            <span>
-              <strong>{{ document.title }}</strong>
-              <small>{{ document.latest_version?.original_filename ?? '无版本' }}</small>
-            </span>
-            <em>{{ statusLabel(documentDisplayStatus(document)) }}</em>
-          </button>
-        </div>
-
-        <section class="detail-panel" aria-label="文档详情">
-          <div class="section-heading compact">
-            <div>
-              <p class="eyebrow">SELECTED DOCUMENT</p>
-              <h2>{{ selectedDocument?.title ?? '未选择文档' }}</h2>
-            </div>
-            <span class="job-id">{{ statusLabel(selectedDocumentDisplayStatus) }}</span>
-          </div>
-
-          <div v-if="selectedDocument" class="detail-body">
-            <dl class="metadata">
-              <div>
-                <dt>文件名</dt>
-                <dd>{{ selectedVersion?.original_filename }}</dd>
-              </div>
-              <div>
-                <dt>大小</dt>
-                <dd>{{ formatBytes(selectedVersion?.file_size_bytes) }}</dd>
-              </div>
-              <div>
-                <dt>版本</dt>
-                <dd>v{{ selectedVersion?.version_number }}</dd>
-              </div>
-            </dl>
-
-            <div class="job-panel" id="status">
-              <div>
-                <p class="eyebrow">PARSE JOB</p>
-                <strong>{{ currentJob ? statusLabel(currentJob.status) : '尚未创建任务' }}</strong>
-                <span v-if="currentJob">进度 {{ currentJob.progress_percent }}%</span>
-              </div>
-              <div class="job-actions">
-                <button
-                  class="primary-action"
-                  type="button"
-                  @click="startParse"
-                  :disabled="!canStartParse"
-                >
-                  开始解析
-                </button>
-                <button
-                  class="secondary-action"
-                  type="button"
-                  @click="retryCurrentJob"
-                  :disabled="!canRetry"
-                >
-                  重试
-                </button>
-              </div>
-            </div>
-
-            <div class="job-panel indexing-panel" id="indexing">
-              <div>
-                <p class="eyebrow">RAGFLOW INDEXING</p>
-                <strong>{{ indexingStatusLabel(currentIndexingRecord?.status) }}</strong>
-                <span v-if="currentIndexingRecord">
-                  知识库 {{ currentIndexingRecord.ragflow_dataset_id }} · 重试
-                  {{ currentIndexingRecord.retry_count }} 次
-                </span>
-                <span v-else>{{ isLoadingIndexing ? '正在加载入库状态' : '当前版本尚未提交入库' }}</span>
-                <small v-if="currentIndexingRecord?.external_status" class="status-note">
-                  远端状态 {{ currentIndexingRecord.external_status }}
-                </small>
-                <small v-if="currentIndexingRecord?.error_message" class="status-note error-text">
-                  {{ currentIndexingRecord.error_message }}
-                </small>
-              </div>
-              <div class="job-actions">
-                <button
-                  class="primary-action"
-                  type="button"
-                  @click="startIndexing"
-                  :disabled="!canStartIndexing"
-                >
-                  提交入库
-                </button>
-                <button
-                  class="secondary-action"
-                  type="button"
-                  @click="retryCurrentIndexing"
-                  :disabled="!canRetryIndexing"
-                >
-                  重试入库
-                </button>
-              </div>
+              <h2>上传 DOCX 并创建文档记录</h2>
+              <p>选择或拖入 DOCX 文件，上传后可创建后台解析任务并查看产物。</p>
             </div>
           </div>
-          <p v-else class="empty-state">从左侧选择文档查看详情。</p>
+          <div class="upload-actions">
+            <span v-if="uploadProgress !== null" class="upload-progress">{{ uploadProgress }}%</span>
+            <NButton secondary round @click="openFilePicker" :disabled="isUploading">
+              选择文件
+            </NButton>
+          </div>
         </section>
-      </section>
 
-      <section class="artifacts" id="artifacts" aria-label="解析产物">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">ARTIFACTS</p>
-            <h2>预览与下载</h2>
-          </div>
-          <span class="job-id">{{ artifacts.length }} 项</span>
-        </div>
+        <ErrorNotice
+          v-if="errorMessage"
+          :message="errorMessage"
+          retry-label="刷新文档"
+          @retry="refreshDocuments()"
+        />
+        <p v-if="errorMessage" class="visually-hidden" role="alert">{{ errorMessage }}</p>
+        <p v-if="noticeMessage" class="message success" role="status">{{ noticeMessage }}</p>
 
-        <p v-if="isLoadingArtifacts" class="empty-state">正在加载产物...</p>
-        <p v-else-if="artifacts.length === 0" class="empty-state">解析完成后会显示 Markdown 和下载项。</p>
-        <div v-else class="artifact-layout">
-          <article class="markdown-preview">
-            <div class="preview-heading">
-              <strong>{{ markdownArtifact?.filename ?? 'Markdown 预览' }}</strong>
-              <a
-                v-if="markdownArtifact"
-                class="text-action"
-                :href="artifactDownloadUrl(markdownArtifact.id)"
-                target="_blank"
-                rel="noreferrer"
-              >
-                打开
-              </a>
-            </div>
-            <pre>{{ markdownPreview || '暂无 Markdown 内容' }}</pre>
-          </article>
-
-          <div class="download-list">
-            <a
-              v-for="artifact in downloadableArtifacts"
-              :key="artifact.id"
-              class="download-row"
-              :href="artifactDownloadUrl(artifact.id)"
-            >
-              <span>
-                <strong>{{ artifact.filename }}</strong>
-                <small>{{ artifact.artifact_kind }} · {{ formatBytes(artifact.file_size_bytes) }}</small>
-              </span>
-              <em>下载</em>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section class="chat-workspace" id="chat" aria-label="知识库问答">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">KNOWLEDGE CHAT</p>
-            <h2>知识库问答</h2>
-          </div>
-          <button
-            class="primary-action"
-            type="button"
-            @click="startConversation"
-            :disabled="isCreatingConversation"
-          >
-            新建会话
-          </button>
-        </div>
-
-        <div class="chat-layout">
-          <aside class="conversation-list" aria-label="会话列表">
-            <div class="chat-subheading">
-              <strong>会话</strong>
-              <button
-                class="text-action"
-                type="button"
-                @click="refreshConversations()"
-                :disabled="isLoadingConversations"
-              >
+        <section class="workspace-grid">
+          <NCard class="document-list" aria-label="文档列表" :bordered="false">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">DOCUMENTS</p>
+                <h2>文档列表</h2>
+              </div>
+              <button class="text-action" type="button" @click="refreshDocuments()" :disabled="isLoadingDocuments">
                 刷新
               </button>
             </div>
-            <p v-if="isLoadingConversations" class="empty-state">正在加载会话...</p>
-            <p v-else-if="conversations.length === 0" class="empty-state">暂无会话，先创建一个。</p>
-            <button
-              v-for="conversation in conversations"
-              v-else
-              :key="conversation.id"
-              class="conversation-row"
-              :class="{ selected: conversation.id === selectedConversation?.id }"
-              type="button"
-              @click="selectConversation(conversation.id)"
-            >
-              <span>{{ conversation.title ?? '知识库问答' }}</span>
-              <small>{{ conversation.ragflow_dataset_id }}</small>
-            </button>
-          </aside>
 
-          <div class="chat-panel">
-            <div class="chat-thread" aria-live="polite">
-              <p v-if="isLoadingMessages" class="empty-state">正在加载消息...</p>
-              <p v-else-if="selectedConversation === null" class="empty-state">
-                选择或创建会话后开始提问。
-              </p>
-              <p v-else-if="selectedConversation.messages.length === 0" class="empty-state">
-                当前会话暂无消息。
-              </p>
-              <article
-                v-for="message in selectedConversation?.messages ?? []"
-                v-else
-                :key="message.id"
-                class="chat-message"
-                :class="message.role"
-              >
-                <header>
-                  <strong>{{ messageRoleLabel(message.role) }}</strong>
-                  <span>{{ messageStatusLabel(message.status) }}</span>
-                </header>
-                <p>{{ message.content || (message.status === 'streaming' ? '正在生成...' : '暂无内容') }}</p>
-                <p v-if="message.error_message" class="chat-error">{{ message.error_message }}</p>
-                <div v-if="message.citations.length > 0" class="citation-list">
-                  <div v-for="citation in message.citations" :key="`${message.id}-${citation.rank}-${citation.chunk_id}`">
-                    <strong>{{ citationTitle(citation) }}</strong>
-                    <small v-if="citation.section_title">{{ citation.section_title }}</small>
-                    <p v-if="citation.excerpt">{{ citation.excerpt }}</p>
-                  </div>
-                </div>
-              </article>
+            <LoadingBlock v-if="isLoadingDocuments" title="正在加载文档" :lines="4" compact />
+            <EmptyState
+              v-else-if="documents.length === 0"
+              title="暂无文档"
+              description="先上传一个 DOCX，开始解析与知识库流程。"
+              action-label="上传文档"
+              @action="openFilePicker"
+            />
+            <button
+              v-for="document in documents"
+              v-else
+              :key="document.id"
+              class="document-row"
+              :class="{ selected: document.id === selectedDocument?.id }"
+              type="button"
+              @click="selectDocument(document.id)"
+            >
+              <span>
+                <strong>{{ document.title }}</strong>
+                <small>{{ document.latest_version?.original_filename ?? '无版本' }}</small>
+              </span>
+              <StatusBadge
+                :label="statusLabel(documentDisplayStatus(document))"
+                :tone="documentStatusTone(documentDisplayStatus(document))"
+                strong
+              />
+            </button>
+          </NCard>
+
+          <NCard class="detail-panel" aria-label="文档详情" :bordered="false">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">SELECTED DOCUMENT</p>
+                <h2>{{ selectedDocument?.title ?? '未选择文档' }}</h2>
+              </div>
+              <StatusBadge
+                v-if="selectedDocumentDisplayStatus"
+                :label="statusLabel(selectedDocumentDisplayStatus)"
+                :tone="documentStatusTone(selectedDocumentDisplayStatus)"
+                strong
+              />
             </div>
 
-            <form class="chat-composer" @submit.prevent="sendQuestion">
-              <label class="visually-hidden" for="chat-question">输入问题</label>
-              <textarea
-                id="chat-question"
-                v-model="chatDraft"
-                rows="3"
-                placeholder="基于当前知识库提问"
-                :disabled="selectedConversation === null || isSendingQuestion"
-              ></textarea>
-              <div class="composer-actions">
-                <span>{{ streamingMessageId ? '正在接收流式回答' : 'SSE /api' }}</span>
-                <button class="primary-action" type="submit" :disabled="!canSendQuestion">
-                  发送问题
+            <div v-if="selectedDocument" class="detail-body">
+              <dl class="metadata">
+                <div>
+                  <dt>文件名</dt>
+                  <dd>{{ selectedVersion?.original_filename }}</dd>
+                </div>
+                <div>
+                  <dt>大小</dt>
+                  <dd>{{ formatBytes(selectedVersion?.file_size_bytes) }}</dd>
+                </div>
+                <div>
+                  <dt>版本</dt>
+                  <dd>v{{ selectedVersion?.version_number }}</dd>
+                </div>
+              </dl>
+
+              <div class="job-panel" id="status">
+                <div>
+                  <p class="eyebrow">PARSE JOB</p>
+                  <strong>{{ currentJob ? statusLabel(currentJob.status) : '尚未创建任务' }}</strong>
+                  <span v-if="currentJob">进度 {{ currentJob.progress_percent }}%</span>
+                  <NProgress
+                    v-if="currentJob"
+                    class="inline-progress"
+                    type="line"
+                    :show-indicator="false"
+                    :percentage="currentJob.progress_percent"
+                  />
+                </div>
+                <div class="job-actions">
+                  <NButton class="primary-action" type="primary" round @click="startParse" :disabled="!canStartParse">
+                    开始解析
+                  </NButton>
+                  <NButton class="secondary-action" secondary round @click="retryCurrentJob" :disabled="!canRetry">
+                    重试
+                  </NButton>
+                </div>
+              </div>
+
+              <div class="job-panel indexing-panel" id="indexing">
+                <div>
+                  <p class="eyebrow">RAGFLOW INDEXING</p>
+                  <strong>{{ indexingStatusLabel(currentIndexingRecord?.status) }}</strong>
+                  <span v-if="currentIndexingRecord">
+                    知识库 {{ currentIndexingRecord.ragflow_dataset_id }} · 重试
+                    {{ currentIndexingRecord.retry_count }} 次
+                  </span>
+                  <span v-else>{{ isLoadingIndexing ? '正在加载入库状态' : '当前版本尚未提交入库' }}</span>
+                  <small v-if="currentIndexingRecord?.external_status" class="status-note">
+                    远端状态 {{ currentIndexingRecord.external_status }}
+                  </small>
+                  <small v-if="currentIndexingRecord?.error_message" class="status-note error-text">
+                    {{ currentIndexingRecord.error_message }}
+                  </small>
+                  <StatusBadge
+                    v-if="currentIndexingRecord"
+                    :label="indexingStatusLabel(currentIndexingRecord.status)"
+                    :tone="indexingStatusTone(currentIndexingRecord.status)"
+                  />
+                </div>
+                <div class="job-actions">
+                  <NButton
+                    class="primary-action"
+                    type="primary"
+                    round
+                    @click="startIndexing"
+                    :disabled="!canStartIndexing"
+                  >
+                    提交入库
+                  </NButton>
+                  <NButton
+                    class="secondary-action"
+                    secondary
+                    round
+                    @click="retryCurrentIndexing"
+                    :disabled="!canRetryIndexing"
+                  >
+                    重试入库
+                  </NButton>
+                </div>
+              </div>
+            </div>
+            <EmptyState v-else title="未选择文档" description="从左侧列表选择一个文档查看详情。" />
+          </NCard>
+        </section>
+
+        <NCard class="artifacts" id="artifacts" aria-label="解析产物" :bordered="false">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ARTIFACTS</p>
+              <h2>预览与下载</h2>
+            </div>
+            <span class="job-id">{{ artifacts.length }} 项</span>
+          </div>
+
+          <LoadingBlock v-if="isLoadingArtifacts" title="正在加载产物" :lines="5" />
+          <EmptyState
+            v-else-if="artifacts.length === 0"
+            title="暂无解析产物"
+            description="文档解析完成后，这里会显示 Markdown 预览和下载文件。"
+          />
+          <div v-else class="artifact-layout">
+            <article class="markdown-preview">
+              <div class="preview-heading">
+                <strong>{{ markdownArtifact?.filename ?? 'Markdown 预览' }}</strong>
+                <a
+                  v-if="markdownArtifact"
+                  class="text-action"
+                  :href="artifactDownloadUrl(markdownArtifact.id)"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  打开
+                </a>
+              </div>
+              <pre>{{ markdownPreview || '暂无 Markdown 内容' }}</pre>
+            </article>
+
+            <div class="download-list">
+              <a
+                v-for="artifact in downloadableArtifacts"
+                :key="artifact.id"
+                class="download-row"
+                :href="artifactDownloadUrl(artifact.id)"
+              >
+                <span>
+                  <strong>{{ artifact.filename }}</strong>
+                  <small>{{ artifact.artifact_kind }} · {{ formatBytes(artifact.file_size_bytes) }}</small>
+                </span>
+                <StatusBadge label="下载" tone="info" />
+              </a>
+            </div>
+          </div>
+        </NCard>
+
+        <NCard class="chat-workspace" id="chat" aria-label="知识库问答" :bordered="false">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">KNOWLEDGE CHAT</p>
+              <h2>知识库问答</h2>
+            </div>
+            <NButton class="primary-action" type="primary" round @click="startConversation" :disabled="isCreatingConversation">
+              新建会话
+            </NButton>
+          </div>
+
+          <div class="chat-layout">
+            <aside class="conversation-list" aria-label="会话列表">
+              <div class="chat-subheading">
+                <strong>会话</strong>
+                <button
+                  class="text-action"
+                  type="button"
+                  @click="refreshConversations()"
+                  :disabled="isLoadingConversations"
+                >
+                  刷新
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      </section>
+              <LoadingBlock v-if="isLoadingConversations" title="正在加载会话" :lines="3" compact />
+              <EmptyState
+                v-else-if="conversations.length === 0"
+                title="暂无会话"
+                description="先创建一个会话，再基于当前知识库提问。"
+              />
+              <button
+                v-for="conversation in conversations"
+                v-else
+                :key="conversation.id"
+                class="conversation-row"
+                :class="{ selected: conversation.id === selectedConversation?.id }"
+                type="button"
+                @click="selectConversation(conversation.id)"
+              >
+                <span>{{ conversation.title ?? '知识库问答' }}</span>
+                <small>{{ conversation.ragflow_dataset_id }}</small>
+              </button>
+            </aside>
 
-      <footer class="workspace-foot">
-        <span>API · Worker · Local Storage</span>
-        <span>v0.3 知识库问答闭环</span>
-      </footer>
-    </main>
-  </div>
+            <div class="chat-panel">
+              <div class="chat-thread" aria-live="polite">
+                <LoadingBlock v-if="isLoadingMessages" title="正在加载消息" :lines="4" />
+                <EmptyState
+                  v-else-if="selectedConversation === null"
+                  title="选择一个会话"
+                  description="选择或创建会话后开始提问。"
+                />
+                <EmptyState
+                  v-else-if="selectedConversation.messages.length === 0"
+                  title="当前会话暂无消息"
+                  description="发送一个问题，系统会通过知识库流式生成回答。"
+                />
+                <article
+                  v-for="message in selectedConversation?.messages ?? []"
+                  v-else
+                  :key="message.id"
+                  class="chat-message"
+                  :class="message.role"
+                >
+                  <header class="message-meta">
+                    <strong>{{ messageRoleLabel(message.role) }}</strong>
+                    <StatusBadge :label="messageStatusLabel(message.status)" :tone="messageStatusTone(message.status)" />
+                  </header>
+                  <p class="message-content">
+                    {{ message.content || (message.status === 'streaming' ? '正在生成...' : '暂无内容') }}
+                  </p>
+                  <p v-if="message.error_message" class="chat-error">{{ message.error_message }}</p>
+                  <div v-if="message.citations.length > 0" class="citation-list">
+                    <div v-for="citation in message.citations" :key="`${message.id}-${citation.rank}-${citation.chunk_id}`">
+                      <strong>{{ citationTitle(citation) }}</strong>
+                      <small v-if="citation.section_title">{{ citation.section_title }}</small>
+                      <p v-if="citation.excerpt">{{ citation.excerpt }}</p>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <form class="chat-composer" @submit.prevent="sendQuestion">
+                <label class="visually-hidden" for="chat-question">输入问题</label>
+                <textarea
+                  id="chat-question"
+                  v-model="chatDraft"
+                  rows="3"
+                  placeholder="基于当前知识库提问"
+                  :disabled="selectedConversation === null || isSendingQuestion"
+                ></textarea>
+                <div class="composer-actions">
+                  <span>{{ streamingMessageId ? '正在接收流式回答' : 'SSE /api' }}</span>
+                  <NButton class="primary-action" type="primary" round attr-type="submit" :disabled="!canSendQuestion">
+                    发送问题
+                  </NButton>
+                </div>
+              </form>
+            </div>
+          </div>
+        </NCard>
+
+        <footer class="workspace-foot">
+          <span>API · Worker · Local Storage</span>
+          <span>v0.3 知识库问答闭环</span>
+        </footer>
+      </main>
+    </div>
+  </AppProvider>
 </template>
