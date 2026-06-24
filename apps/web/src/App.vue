@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { NButton, NCard, NProgress } from 'naive-ui'
+import { NButton, NCard } from 'naive-ui'
 
 import {
   artifactDownloadUrl,
@@ -30,6 +30,7 @@ import AppShell from './components/layout/AppShell.vue'
 import PageHeader from './components/layout/PageHeader.vue'
 import { useParseJobPolling } from './composables/useParseJobPolling'
 import type { NavItem } from './components/layout/SideNav.vue'
+import DocumentWorkbench from './pages/DocumentWorkbench.vue'
 import OverviewDashboard from './pages/OverviewDashboard.vue'
 import type {
   Artifact,
@@ -64,13 +65,11 @@ const conversations = ref<Conversation[]>([])
 const selectedConversation = ref<ConversationDetail | null>(null)
 const chatDraft = ref('')
 const streamingMessageId = ref<string | null>(null)
-const fileInput = ref<HTMLInputElement | null>(null)
 
 const isLoadingDocuments = ref(false)
 const isLoadingConversations = ref(false)
 const isLoadingMessages = ref(false)
 const isUploading = ref(false)
-const isDragActive = ref(false)
 const isLoadingArtifacts = ref(false)
 const isLoadingIndexing = ref(false)
 const isSubmittingIndexing = ref(false)
@@ -501,21 +500,13 @@ async function selectDocument(documentId: string) {
 }
 
 function openFilePicker() {
-  fileInput.value?.click()
+  document.getElementById('doc-upload-input')?.click()
 }
 
 async function handleFileInput(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file !== undefined) {
-    await handleUpload(file)
-  }
-}
-
-async function handleDrop(event: DragEvent) {
-  isDragActive.value = false
-  const file = event.dataTransfer?.files[0]
   if (file !== undefined) {
     await handleUpload(file)
   }
@@ -870,182 +861,36 @@ function messageStatusTone(status?: string) {
       />
 
       <template v-else-if="activeView === 'documents'">
-        <section
-          class="upload-zone"
-          :class="{ dragging: isDragActive }"
-          aria-label="上传文档"
-          @dragover.prevent="isDragActive = true"
-          @dragleave.prevent="isDragActive = false"
-          @drop.prevent="handleDrop"
-        >
-          <input
-            ref="fileInput"
-            class="visually-hidden"
-            type="file"
-            accept=".docx"
-            @change="handleFileInput"
-          />
-          <div class="upload-copy">
-            <span class="step-number">01</span>
-            <div>
-              <h2>上传 DOCX 并创建文档记录</h2>
-              <p>选择或拖入 DOCX 文件，上传后可创建后台解析任务并查看产物。</p>
-            </div>
-          </div>
-          <div class="upload-actions">
-            <span v-if="uploadProgress !== null" class="upload-progress">{{ uploadProgress }}%</span>
-            <NButton secondary round @click="openFilePicker" :disabled="isUploading">
-              选择文件
-            </NButton>
-          </div>
-        </section>
-
-        <section class="workspace-grid">
-          <NCard class="document-list" aria-label="文档列表" :bordered="false">
-            <div class="section-heading compact">
-              <div>
-                <p class="eyebrow">DOCUMENTS</p>
-                <h2>文档列表</h2>
-              </div>
-              <button class="text-action" type="button" @click="refreshDocuments()" :disabled="isLoadingDocuments">
-                刷新
-              </button>
-            </div>
-
-            <LoadingBlock v-if="isLoadingDocuments" title="正在加载文档" :lines="4" compact />
-            <EmptyState
-              v-else-if="documents.length === 0"
-              title="暂无文档"
-              description="先上传一个 DOCX，开始解析与知识库流程。"
-              action-label="上传文档"
-              @action="openFilePicker"
-            />
-            <button
-              v-for="document in documents"
-              v-else
-              :key="document.id"
-              class="document-row"
-              :class="{ selected: document.id === selectedDocument?.id }"
-              type="button"
-              @click="selectDocument(document.id)"
-            >
-              <span>
-                <strong>{{ document.title }}</strong>
-                <small>{{ document.latest_version?.original_filename ?? '无版本' }}</small>
-              </span>
-              <StatusBadge
-                :label="statusLabel(documentDisplayStatus(document))"
-                :tone="documentStatusTone(documentDisplayStatus(document))"
-                strong
-              />
-            </button>
-          </NCard>
-
-          <NCard class="detail-panel" aria-label="文档详情" :bordered="false">
-            <div class="section-heading compact">
-              <div>
-                <p class="eyebrow">SELECTED DOCUMENT</p>
-                <h2>{{ selectedDocument?.title ?? '未选择文档' }}</h2>
-              </div>
-              <StatusBadge
-                v-if="selectedDocumentDisplayStatus"
-                :label="statusLabel(selectedDocumentDisplayStatus)"
-                :tone="documentStatusTone(selectedDocumentDisplayStatus)"
-                strong
-              />
-            </div>
-
-            <div v-if="selectedDocument" class="detail-body">
-              <dl class="metadata">
-                <div>
-                  <dt>文件名</dt>
-                  <dd>{{ selectedVersion?.original_filename }}</dd>
-                </div>
-                <div>
-                  <dt>大小</dt>
-                  <dd>{{ formatBytes(selectedVersion?.file_size_bytes) }}</dd>
-                </div>
-                <div>
-                  <dt>版本</dt>
-                  <dd>v{{ selectedVersion?.version_number }}</dd>
-                </div>
-              </dl>
-
-              <div class="job-panel" id="status">
-                <div>
-                  <p class="eyebrow">PARSE JOB</p>
-                  <strong>{{ currentJob ? statusLabel(currentJob.status) : '尚未创建任务' }}</strong>
-                  <span v-if="currentJob">进度 {{ currentJob.progress_percent }}%</span>
-                  <NProgress
-                    v-if="currentJob"
-                    class="inline-progress"
-                    type="line"
-                    :show-indicator="false"
-                    :percentage="currentJob.progress_percent"
-                  />
-                </div>
-                <div class="job-actions">
-                  <NButton class="primary-action" type="primary" round @click="startParse" :disabled="!canStartParse">
-                    开始解析
-                  </NButton>
-                  <NButton class="secondary-action" secondary round @click="retryCurrentJob" :disabled="!canRetry">
-                    重试
-                  </NButton>
-                </div>
-              </div>
-            </div>
-            <EmptyState v-else title="未选择文档" description="从左侧列表选择一个文档查看详情。" />
-          </NCard>
-        </section>
-
-        <NCard class="artifacts workspace-section" id="artifacts" aria-label="解析产物" :bordered="false">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">ARTIFACTS</p>
-              <h2>预览与下载</h2>
-            </div>
-            <span class="job-id">{{ artifacts.length }} 项</span>
-          </div>
-
-          <LoadingBlock v-if="isLoadingArtifacts" title="正在加载产物" :lines="5" />
-          <EmptyState
-            v-else-if="artifacts.length === 0"
-            title="暂无解析产物"
-            description="文档解析完成后，这里会显示 Markdown 预览和下载文件。"
-          />
-          <div v-else class="artifact-layout">
-            <article class="markdown-preview">
-              <div class="preview-heading">
-                <strong>{{ markdownArtifact?.filename ?? 'Markdown 预览' }}</strong>
-                <a
-                  v-if="markdownArtifact"
-                  class="text-action"
-                  :href="artifactDownloadUrl(markdownArtifact.id)"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  打开
-                </a>
-              </div>
-              <pre>{{ markdownPreview || '暂无 Markdown 内容' }}</pre>
-            </article>
-
-            <div class="download-list">
-              <a
-                v-for="artifact in downloadableArtifacts"
-                :key="artifact.id"
-                class="download-row"
-                :href="artifactDownloadUrl(artifact.id)"
-              >
-                <span>
-                  <strong>{{ artifact.filename }}</strong>
-                  <small>{{ artifact.artifact_kind }} · {{ formatBytes(artifact.file_size_bytes) }}</small>
-                </span>
-                <StatusBadge label="下载" tone="info" />
-              </a>
-            </div>
-          </div>
-        </NCard>
+        <DocumentWorkbench
+          :documents="documents"
+          :selected-document="selectedDocument"
+          :selected-version="selectedVersion"
+          :selected-document-display-status="selectedDocumentDisplayStatus"
+          :current-job="currentJob"
+          :artifacts="artifacts"
+          :markdown-artifact="markdownArtifact"
+          :downloadable-artifacts="downloadableArtifacts"
+          :markdown-preview="markdownPreview"
+          :is-loading-documents="isLoadingDocuments"
+          :is-loading-artifacts="isLoadingArtifacts"
+          :is-uploading="isUploading"
+          :upload-progress="uploadProgress"
+          :can-start-parse="canStartParse"
+          :can-retry="canRetry"
+          :get-status-label="statusLabel"
+          :get-status-tone="documentStatusTone"
+          :get-display-status="documentDisplayStatus"
+          :get-download-url="artifactDownloadUrl"
+          :format-bytes="formatBytes"
+          @open-picker="openFilePicker"
+          @file-input-change="handleFileInput"
+          @drop-file="handleUpload"
+          @refresh-documents="refreshDocuments()"
+          @select-document="selectDocument"
+          @start-parse="startParse"
+          @retry-parse="retryCurrentJob"
+          @go-publishing="setActiveView('publishing')"
+        />
       </template>
 
       <section v-else-if="activeView === 'publishing'" class="publishing-layout" id="indexing" aria-label="知识库入库">

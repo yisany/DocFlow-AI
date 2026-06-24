@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { NButton } from 'naive-ui'
+
+import EmptyState from '../common/EmptyState.vue'
+import StatusBadge from '../common/StatusBadge.vue'
+import ParseJobTimeline from './ParseJobTimeline.vue'
+import type { DocumentDetail, DocumentVersion, ParseJob } from '../../api/types'
+
+defineProps<{
+  selectedDocument: DocumentDetail | null
+  selectedVersion: DocumentVersion | null
+  currentJob: ParseJob | null
+  selectedDocumentDisplayStatus?: string
+  canStartParse: boolean
+  canRetry: boolean
+  formatBytes: (bytes?: number) => string
+  getStatusLabel: (status?: string) => string
+  getStatusTone: (
+    status?: string,
+  ) => 'neutral' | 'info' | 'success' | 'warning' | 'error'
+}>()
+
+const emit = defineEmits<{
+  startParse: []
+  retryParse: []
+  goPublishing: []
+}>()
+</script>
+
+<template>
+  <div class="detail-panel-content">
+    <div class="section-heading compact">
+      <div>
+        <p class="eyebrow">SELECTED DOCUMENT</p>
+        <h2>{{ selectedDocument?.title ?? '未选择文档' }}</h2>
+      </div>
+      <StatusBadge
+        v-if="selectedDocumentDisplayStatus"
+        :label="getStatusLabel(selectedDocumentDisplayStatus)"
+        :tone="getStatusTone(selectedDocumentDisplayStatus)"
+        strong
+      />
+    </div>
+
+    <div v-if="selectedDocument" class="detail-body">
+      <dl class="metadata">
+        <div>
+          <dt>文件名</dt>
+          <dd>{{ selectedVersion?.original_filename }}</dd>
+        </div>
+        <div>
+          <dt>大小</dt>
+          <dd>{{ formatBytes(selectedVersion?.file_size_bytes) }}</dd>
+        </div>
+        <div>
+          <dt>版本</dt>
+          <dd>v{{ selectedVersion?.version_number }}</dd>
+        </div>
+      </dl>
+
+      <ParseJobTimeline
+        :current-job="currentJob"
+        :can-start-parse="canStartParse"
+        :can-retry="canRetry"
+        :get-status-label="getStatusLabel"
+        :get-status-tone="getStatusTone"
+        @start-parse="emit('startParse')"
+        @retry-parse="emit('retryParse')"
+      />
+
+      <div class="next-step-panel">
+        <div>
+          <p class="eyebrow">NEXT STEP</p>
+          <strong>解析完成后进入知识库发布中心</strong>
+          <p>文档产物确认无误后，再在发布中心提交 RAGFlow 入库。</p>
+        </div>
+        <NButton tertiary round @click="emit('goPublishing')" :disabled="selectedDocumentDisplayStatus !== 'parsed'">
+          前往发布中心
+        </NButton>
+      </div>
+    </div>
+
+    <EmptyState v-else title="未选择文档" description="从左侧列表选择一个文档查看详情。" />
+  </div>
+</template>
+
+<style scoped>
+.next-step-panel {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 22px;
+  background: rgba(219, 234, 254, 0.42);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  border-radius: 22px;
+}
+
+.next-step-panel p:last-child {
+  margin: 8px 0 0;
+  color: var(--ink-body);
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .next-step-panel {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>
