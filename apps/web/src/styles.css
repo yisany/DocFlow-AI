@@ -167,6 +167,10 @@ textarea:focus-visible {
   padding: 36px clamp(24px, 4vw, 54px) 26px;
 }
 
+.workspace-section {
+  margin-top: 8px;
+}
+
 .topbar,
 .section-heading,
 .upload-zone,
@@ -438,6 +442,39 @@ h2 {
   margin-top: 8px;
 }
 
+.publishing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: 24px;
+}
+
+.publishing-stage {
+  min-width: 0;
+  border-radius: 28px;
+}
+
+.record-stack {
+  display: grid;
+  gap: 14px;
+  padding-top: 22px;
+}
+
+.record-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 18px;
+  background: rgba(248, 250, 252, 0.7);
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+}
+
+.record-row p {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+}
+
 .artifact-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
@@ -627,7 +664,8 @@ h2 {
 @media (max-width: 980px) {
   .workspace-grid,
   .artifact-layout,
-  .chat-layout {
+  .chat-layout,
+  .publishing-layout {
     grid-template-columns: 1fr;
   }
 }
