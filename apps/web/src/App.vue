@@ -32,6 +32,7 @@ import { useParseJobPolling } from './composables/useParseJobPolling'
 import type { NavItem } from './components/layout/SideNav.vue'
 import DocumentWorkbench from './pages/DocumentWorkbench.vue'
 import OverviewDashboard from './pages/OverviewDashboard.vue'
+import PublishingCenter from './pages/PublishingCenter.vue'
 import type {
   Artifact,
   ChatCitation,
@@ -59,6 +60,7 @@ const documents = ref<DocumentListItem[]>([])
 const selectedDocument = ref<DocumentDetail | null>(null)
 const currentJob = ref<ParseJob | null>(null)
 const indexingRecords = ref<IndexingRecord[]>([])
+const selectedIndexingRecord = ref<IndexingRecord | null>(null)
 const artifacts = ref<Artifact[]>([])
 const markdownPreview = ref('')
 const conversations = ref<Conversation[]>([])
@@ -263,6 +265,54 @@ const overviewTodoItems = computed(() => {
 
   return items.slice(0, 4)
 })
+
+const publishingMetrics = computed(() => {
+  const publishable = documents.value.filter((document) => document.status === 'parsed').length
+  const indexed = documents.value.filter((document) => document.status === 'indexed').length
+  const failed = documents.value.filter((document) => document.status === 'failed').length
+  const running = currentIndexingRecord.value !== null && isIndexingActive(currentIndexingRecord.value.status) ? 1 : 0
+  return [
+    {
+      label: '可发布',
+      value: String(publishable),
+      detail: '已解析完成，可提交知识库入库。',
+      tone: 'info' as const,
+    },
+    {
+      label: '入库中',
+      value: String(running),
+      detail: '当前选中文档是否仍在等待外部索引完成。',
+      tone: 'warning' as const,
+    },
+    {
+      label: '已发布',
+      value: String(indexed),
+      detail: '已可进入知识库问答工作区。',
+      tone: 'success' as const,
+    },
+    {
+      label: '失败任务',
+      value: String(failed),
+      detail: failed > 0 ? '优先重试失败记录或回到文档工作台排查。' : '当前没有失败任务。',
+      tone: failed > 0 ? ('error' as const) : ('success' as const),
+    },
+  ]
+})
+
+const publishableDocuments = computed(() =>
+  documents.value
+    .filter((document) => ['parsed', 'indexed', 'failed', 'uploaded'].includes(document.status))
+    .slice(0, 8)
+    .map((document) => ({
+      id: document.id,
+      title: document.title,
+      subtitle: document.latest_version?.original_filename ?? '无版本信息',
+      statusLabel: statusLabel(documentDisplayStatus(document)),
+      statusTone: documentStatusTone(documentDisplayStatus(document)),
+      actionLabel: document.status === 'parsed' ? '提交入库' : '查看工作台',
+      canPublish: document.status === 'parsed',
+    })),
+)
 
 onMounted(() => {
   void refreshDocuments()
@@ -489,6 +539,7 @@ async function refreshDocuments(selectId?: string) {
 async function selectDocument(documentId: string) {
   stopPolling()
   stopIndexingPolling()
+  selectedIndexingRecord.value = null
   try {
     selectedDocument.value = await getDocument(documentId)
     currentJob.value = null
@@ -606,6 +657,7 @@ async function loadIndexingRecords(silent = false) {
   }
   try {
     indexingRecords.value = await listIndexingRecords(versionId)
+    selectedIndexingRecord.value = null
   } catch (error) {
     showError(error)
   } finally {
@@ -693,6 +745,45 @@ function upsertIndexingRecord(record: IndexingRecord) {
     return
   }
   indexingRecords.value.push(record)
+}
+
+async function startIndexingForDocument(documentId: string) {
+  await selectDocument(documentId)
+  await startIndexing()
+}
+
+async function retryIndexingRecordFromList(recordId: string) {
+  const record = indexingRecords.value.find((item) => item.id === recordId)
+  if (record === undefined) {
+    return
+  }
+  const previous = currentIndexingRecord.value
+  selectedIndexingRecord.value = record
+  if (previous?.id === recordId) {
+    await retryCurrentIndexing()
+    return
+  }
+  isSubmittingIndexing.value = true
+  clearMessages()
+  try {
+    const next = await retryIndexingRecord(recordId)
+    upsertIndexingRecord(next)
+    selectedIndexingRecord.value = next
+    noticeMessage.value = '入库重试已提交'
+    startIndexingPolling()
+  } catch (error) {
+    showError(error)
+  } finally {
+    isSubmittingIndexing.value = false
+  }
+}
+
+function openIndexingRecordDetail(recordId: string) {
+  selectedIndexingRecord.value = indexingRecords.value.find((record) => record.id === recordId) ?? null
+}
+
+function closeIndexingRecordDetail() {
+  selectedIndexingRecord.value = null
 }
 
 function isIndexingPolling() {
@@ -893,88 +984,24 @@ function messageStatusTone(status?: string) {
         />
       </template>
 
-      <section v-else-if="activeView === 'publishing'" class="publishing-layout" id="indexing" aria-label="知识库入库">
-        <NCard class="publishing-stage" :bordered="false">
-          <div class="section-heading compact">
-            <div>
-              <p class="eyebrow">CURRENT DOCUMENT</p>
-              <h2>{{ selectedDocument?.title ?? '尚未选择可发布文档' }}</h2>
-            </div>
-            <StatusBadge
-              v-if="currentIndexingRecord"
-              :label="indexingStatusLabel(currentIndexingRecord.status)"
-              :tone="indexingStatusTone(currentIndexingRecord.status)"
-              strong
-            />
-          </div>
-
-          <div v-if="selectedDocument" class="detail-body">
-            <div class="job-panel indexing-panel">
-              <div>
-                <p class="eyebrow">RAGFLOW INDEXING</p>
-                <strong>{{ indexingStatusLabel(currentIndexingRecord?.status) }}</strong>
-                <span v-if="currentIndexingRecord">
-                  知识库 {{ currentIndexingRecord.ragflow_dataset_id }} · 重试 {{ currentIndexingRecord.retry_count }} 次
-                </span>
-                <span v-else>{{ isLoadingIndexing ? '正在加载入库状态' : '当前版本尚未提交入库' }}</span>
-                <small v-if="currentIndexingRecord?.external_status" class="status-note">
-                  远端状态 {{ currentIndexingRecord.external_status }}
-                </small>
-                <small v-if="currentIndexingRecord?.error_message" class="status-note error-text">
-                  {{ currentIndexingRecord.error_message }}
-                </small>
-              </div>
-              <div class="job-actions">
-                <NButton class="primary-action" type="primary" round @click="startIndexing" :disabled="!canStartIndexing">
-                  提交入库
-                </NButton>
-                <NButton class="secondary-action" secondary round @click="retryCurrentIndexing" :disabled="!canRetryIndexing">
-                  重试入库
-                </NButton>
-                <NButton tertiary round @click="setActiveView('chat')" :disabled="currentIndexingRecord?.status !== 'ready'">
-                  进入问答
-                </NButton>
-              </div>
-            </div>
-          </div>
-          <EmptyState
-            v-else
-            title="先选择一个文档"
-            description="从文档解析工作台选择或上传文档后，再查看是否可以提交知识库发布。"
-            action-label="前往文档解析"
-            @action="setActiveView('documents')"
-          />
-        </NCard>
-
-        <NCard class="publishing-stage" :bordered="false">
-          <div class="section-heading compact">
-            <div>
-              <p class="eyebrow">INDEXING RECORDS</p>
-              <h2>最近入库记录</h2>
-            </div>
-            <span class="job-id">{{ indexingRecords.length }} 项</span>
-          </div>
-
-          <LoadingBlock v-if="isLoadingIndexing" title="正在加载入库记录" :lines="4" />
-          <EmptyState
-            v-else-if="indexingRecords.length === 0"
-            title="暂无入库记录"
-            description="提交 Markdown 产物后，这里会显示对应的 RAGFlow 入库状态。"
-          />
-          <div v-else class="record-stack">
-            <article v-for="record in indexingRecords" :key="record.id" class="record-row">
-              <div>
-                <strong>{{ record.ragflow_dataset_id }}</strong>
-                <p>
-                  {{ indexingStatusLabel(record.status) }}
-                  <span v-if="record.external_status">· 远端 {{ record.external_status }}</span>
-                </p>
-              </div>
-              <StatusBadge :label="indexingStatusLabel(record.status)" :tone="indexingStatusTone(record.status)" />
-            </article>
-          </div>
-        </NCard>
-      </section>
+      <PublishingCenter
+        v-else-if="activeView === 'publishing'"
+        :metrics="publishingMetrics"
+        :publishable-documents="publishableDocuments"
+        :records="indexingRecords"
+        :selected-record="selectedIndexingRecord"
+        :is-loading-indexing="isLoadingIndexing"
+        :get-status-label="indexingStatusLabel"
+        :get-status-tone="indexingStatusTone"
+        @select-document="selectDocument"
+        @submit-document="startIndexingForDocument"
+        @open-workbench="openDocumentFromOverview"
+        @retry-record="retryIndexingRecordFromList"
+        @sync-records="loadIndexingRecords"
+        @open-detail="openIndexingRecordDetail"
+        @close-detail="closeIndexingRecordDetail"
+        @open-chat="setActiveView('chat')"
+      />
 
       <NCard v-else class="chat-workspace" id="chat" aria-label="知识库问答" :bordered="false">
         <div class="chat-layout">
