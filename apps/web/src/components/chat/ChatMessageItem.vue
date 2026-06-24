@@ -2,6 +2,7 @@
 import StatusBadge from '../common/StatusBadge.vue'
 import type { ChatCitation, ChatMessage } from '../../api/types'
 
+// 单条消息组件同时承担“正文展示”和“引用入口”两个职责，但不管理引用面板状态。
 defineProps<{
   message: ChatMessage
   activeCitationKey: string | null
@@ -29,6 +30,7 @@ const emit = defineEmits<{
       {{ message.content || (message.status === 'streaming' ? '正在生成...' : '暂无内容') }}
     </p>
     <p v-if="message.error_message" class="chat-error">{{ message.error_message }}</p>
+    <!-- citation 先以 chip 形式贴在消息下方，点击后再驱动右侧证据面板聚焦。 -->
     <div v-if="message.citations.length > 0" class="message-citation-strip">
       <button
         v-for="citation in message.citations"

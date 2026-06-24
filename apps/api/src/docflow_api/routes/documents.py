@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
@@ -276,8 +277,18 @@ def download_artifact(
     return Response(
         content=content,
         media_type=artifact.content_type or "application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="{artifact.filename}"'},
+        headers={"Content-Disposition": build_attachment_content_disposition(artifact.filename)},
     )
+
+
+def build_attachment_content_disposition(filename: str) -> str:
+    ascii_filename = filename.encode("ascii", "ignore").decode("ascii").strip()
+    if not ascii_filename:
+        ascii_filename = "download"
+    ascii_filename = ascii_filename.replace("\\", "\\\\").replace('"', '\\"')
+    if ascii_filename == filename:
+        return f'attachment; filename="{ascii_filename}"'
+    return f"""attachment; filename="{ascii_filename}"; filename*=UTF-8''{quote(filename)}"""
 
 
 def document_upload_response(document) -> DocumentUploadResponse:

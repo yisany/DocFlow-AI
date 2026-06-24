@@ -7,6 +7,7 @@ import MarkdownPreview from '../components/document/MarkdownPreview.vue'
 import UploadPanel from '../components/document/UploadPanel.vue'
 import type { Artifact, DocumentDetail, DocumentListItem, DocumentVersion, ParseJob } from '../api/types'
 
+// 文档工作台是“上传 -> 选中文档 -> 查看详情 -> 预览产物”的页面编排层。
 defineProps<{
   documents: DocumentListItem[]
   selectedDocument: DocumentDetail | null
@@ -46,6 +47,7 @@ const emit = defineEmits<{
 
 <template>
   <div class="document-workbench">
+    <!-- 上传区只负责触发文件入口，真正的上传逻辑仍在根组件执行。 -->
     <UploadPanel
       :is-uploading="isUploading"
       :upload-progress="uploadProgress"
@@ -64,6 +66,7 @@ const emit = defineEmits<{
     </UploadPanel>
 
     <section class="workspace-grid">
+      <!-- 左列是文档目录，右列是当前选中文档的操作上下文。 -->
       <NCard class="document-list" aria-label="文档列表" :bordered="false">
         <DocumentList
           :documents="documents"
@@ -96,6 +99,7 @@ const emit = defineEmits<{
       </NCard>
     </section>
 
+    <!-- 产物区独立放在底部，避免文档切换时打断详情和任务操作。 -->
     <NCard class="artifacts workspace-section" id="artifacts" aria-label="解析产物" :bordered="false">
       <MarkdownPreview
         :artifacts="artifacts"

@@ -5,6 +5,7 @@ import ChatThread from '../components/chat/ChatThread.vue'
 import CitationPanel from '../components/chat/CitationPanel.vue'
 import type { ChatCitation, Conversation, ConversationDetail } from '../api/types'
 
+// 问答页采用“三栏工作区”：会话、消息、证据，便于同时阅读回答和引用来源。
 interface CitationEntry {
   key: string
   title: string
@@ -40,6 +41,7 @@ const emit = defineEmits<{
   selectCitationKey: [key: string]
 }>()
 
+// Thread 子组件只知道“选中了一条 citation”，真正的焦点管理继续交给根组件。
 function forwardCitationSelection(messageId: string, citation: ChatCitation) {
   emit('selectCitation', messageId, citation)
 }
@@ -47,6 +49,7 @@ function forwardCitationSelection(messageId: string, citation: ChatCitation) {
 
 <template>
   <section class="chat-workspace-grid" id="chat" aria-label="知识库问答">
+    <!-- 左栏是会话上下文；切换会话会触发上层重新拉取消息。 -->
     <ConversationList
       :conversations="conversations"
       :selected-conversation-id="selectedConversation?.id"
@@ -55,6 +58,7 @@ function forwardCitationSelection(messageId: string, citation: ChatCitation) {
       @select="emit('selectConversation', $event)"
     />
 
+    <!-- 中栏承载消息主线程和输入框，是用户停留时间最长的区域。 -->
     <div class="chat-panel">
       <ChatThread
         :selected-conversation="selectedConversation"
@@ -78,6 +82,7 @@ function forwardCitationSelection(messageId: string, citation: ChatCitation) {
       />
     </div>
 
+    <!-- 右栏聚焦当前回答的引用证据，不和消息正文混排。 -->
     <CitationPanel
       :citations="citations"
       :active-citation-key="activeCitationKey"

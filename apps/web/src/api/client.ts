@@ -117,6 +117,7 @@ export function uploadDocument(
   onProgress?: (progress: UploadProgress) => void,
 ): Promise<DocumentUploadResponse> {
   return new Promise((resolve, reject) => {
+    // 上传进度需要依赖 XHR 的 progress 事件；fetch 目前不适合这里的 UI 反馈需求。
     const request = new XMLHttpRequest()
     const form = new FormData()
     form.append('file', file)
@@ -173,6 +174,7 @@ async function readSseStream(
       break
     }
     buffer += decoder.decode(value, { stream: true })
+    // 一个 chunk 里可能包含多条事件，也可能只包含半条事件，需要用空行分帧并保留尾部残片。
     const parts = buffer.split('\n\n')
     buffer = parts.pop() ?? ''
     for (const part of parts) {
@@ -196,6 +198,7 @@ function parseSseEvent(block: string): ChatSseEvent | null {
   if (dataLine === undefined) {
     return null
   }
+  // 当前后端约定只使用 data 行承载 JSON 负载，没有额外 event/id 字段。
   return JSON.parse(dataLine.slice('data: '.length)) as ChatSseEvent
 }
 

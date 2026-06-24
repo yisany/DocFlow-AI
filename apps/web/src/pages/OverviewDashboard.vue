@@ -1,49 +1,51 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui'
+import { NButton } from "naive-ui";
 
-import MetricCard from '../components/dashboard/MetricCard.vue'
-import RecentDocuments from '../components/dashboard/RecentDocuments.vue'
-import TodoPanel from '../components/dashboard/TodoPanel.vue'
+import MetricCard from "../components/dashboard/MetricCard.vue";
+import RecentDocuments from "../components/dashboard/RecentDocuments.vue";
+import TodoPanel from "../components/dashboard/TodoPanel.vue";
 
+// 总览页本身不维护状态，只负责把根组件整理好的摘要数据排成可跳转的入口。
 interface MetricItem {
-  label: string
-  value: string
-  detail: string
-  tone: 'neutral' | 'info' | 'success' | 'warning' | 'error'
+  label: string;
+  value: string;
+  detail: string;
+  tone: "neutral" | "info" | "success" | "warning" | "error";
 }
 
 interface RecentDocument {
-  id: string
-  title: string
-  subtitle: string
-  statusLabel: string
-  statusTone: 'neutral' | 'info' | 'success' | 'warning' | 'error'
+  id: string;
+  title: string;
+  subtitle: string;
+  statusLabel: string;
+  statusTone: "neutral" | "info" | "success" | "warning" | "error";
 }
 
 interface TodoItem {
-  key: string
-  title: string
-  detail: string
-  actionLabel: string
-  actionView: string
-  tone: 'neutral' | 'info' | 'success' | 'warning' | 'error'
+  key: string;
+  title: string;
+  detail: string;
+  actionLabel: string;
+  actionView: string;
+  tone: "neutral" | "info" | "success" | "warning" | "error";
 }
 
 defineProps<{
-  metrics: MetricItem[]
-  recentDocuments: RecentDocument[]
-  todoItems: TodoItem[]
-}>()
+  metrics: MetricItem[];
+  recentDocuments: RecentDocument[];
+  todoItems: TodoItem[];
+}>();
 
 const emit = defineEmits<{
-  navigate: [view: string]
-  openUpload: []
-  openDocument: [documentId: string]
-}>()
+  navigate: [view: string];
+  openUpload: [];
+  openDocument: [documentId: string];
+}>();
 </script>
 
 <template>
   <section class="overview-dashboard">
+    <!-- 第一层显示全局指标，帮助用户先判断当前链路卡在哪个阶段。 -->
     <div class="metrics-grid">
       <MetricCard
         v-for="metric in metrics"
@@ -55,23 +57,34 @@ const emit = defineEmits<{
       />
     </div>
 
+    <!-- 中间 Hero 区只提供高频入口，不重复承载详细状态。 -->
     <section class="overview-hero">
       <div>
         <p class="eyebrow">PIPELINE</p>
         <h2>上传、解析、发布、问答四段流程已收拢到一个工作台。</h2>
         <p>
-          先上传 DOCX，确认解析产物，再提交知识库入库，最后进入引用可追溯的问答区。
+          先上传DOCX，确认解析产物，再提交知识库入库，最后进入引用可追溯的问答区。
         </p>
-      </div>
-      <div class="overview-hero-actions">
-        <NButton type="primary" round @click="emit('openUpload')">上传文档</NButton>
-        <NButton secondary round @click="emit('navigate', 'documents')">查看解析工作台</NButton>
-        <NButton tertiary round @click="emit('navigate', 'chat')">进入知识库问答</NButton>
+        <div class="overview-hero-actions">
+          <NButton type="primary" round @click="emit('openUpload')"
+            >上传文档</NButton
+          >
+          <NButton secondary round @click="emit('navigate', 'documents')"
+            >查看解析工作台</NButton
+          >
+          <NButton tertiary round @click="emit('navigate', 'chat')"
+            >进入知识库问答</NButton
+          >
+        </div>
       </div>
     </section>
 
+    <!-- 底部两列分别回答“最近做了什么”和“下一步该做什么”。 -->
     <div class="overview-columns">
-      <RecentDocuments :documents="recentDocuments" @open="emit('openDocument', $event)" />
+      <RecentDocuments
+        :documents="recentDocuments"
+        @open="emit('openDocument', $event)"
+      />
       <TodoPanel :items="todoItems" @navigate="emit('navigate', $event)" />
     </div>
   </section>
@@ -95,7 +108,11 @@ const emit = defineEmits<{
   gap: 24px;
   align-items: end;
   padding: 30px;
-  background: linear-gradient(135deg, rgba(16, 35, 63, 0.95), rgba(37, 99, 235, 0.9));
+  background: linear-gradient(
+    135deg,
+    rgba(16, 35, 63, 0.95),
+    rgba(37, 99, 235, 0.9)
+  );
   color: #eff6ff;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-strong);

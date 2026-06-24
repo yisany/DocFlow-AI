@@ -7,6 +7,7 @@ export interface NavItem {
 defineProps<{
   items: NavItem[]
   activeKey: string
+  orientation?: 'vertical' | 'horizontal'
 }>()
 
 const emit = defineEmits<{
@@ -15,7 +16,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <nav class="nav" aria-label="主导航">
+  <nav class="nav" :class="orientation === 'horizontal' ? 'nav-horizontal' : 'nav-vertical'" aria-label="主导航">
     <button
       v-for="item in items"
       :key="item.key"
@@ -31,9 +32,12 @@ const emit = defineEmits<{
 
 <style scoped>
 .nav-button {
-  width: 100%;
   text-align: left;
   border: 0;
   background: transparent;
+}
+
+.nav-vertical .nav-button {
+  width: 100%;
 }
 </style>

@@ -6,6 +6,7 @@ import LoadingBlock from '../common/LoadingBlock.vue'
 import StatusBadge from '../common/StatusBadge.vue'
 import type { IndexingRecord } from '../../api/types'
 
+// 记录列表回答“已经提交出去的任务现在怎么样了”，所以主信息是状态而不是文档内容。
 defineProps<{
   records: IndexingRecord[]
   isLoading: boolean
@@ -40,6 +41,7 @@ const emit = defineEmits<{
       description="提交 Markdown 产物后，这里会显示对应的 RAGFlow 入库状态。"
     />
     <div v-else class="record-stack">
+      <!-- 每条记录都分成“状态摘要”和“可执行动作”两列，便于快速扫列表。 -->
       <article v-for="record in records" :key="record.id" class="record-row">
         <div class="record-copy">
           <strong>{{ record.ragflow_dataset_id }}</strong>
@@ -51,6 +53,7 @@ const emit = defineEmits<{
         </div>
         <div class="record-actions">
           <StatusBadge :label="getStatusLabel(record.status)" :tone="getStatusTone(record.status)" />
+          <!-- 详情始终可看；重试和进入问答只在特定终态下开放。 -->
           <div class="record-action-row">
             <NButton tertiary type="primary" @click="emit('openDetail', record.id)">详情</NButton>
             <NButton

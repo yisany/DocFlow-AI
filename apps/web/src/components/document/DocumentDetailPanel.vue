@@ -6,6 +6,7 @@ import StatusBadge from '../common/StatusBadge.vue'
 import ParseJobTimeline from './ParseJobTimeline.vue'
 import type { DocumentDetail, DocumentVersion, ParseJob } from '../../api/types'
 
+// 这个面板把“当前文档的静态信息”和“下一步操作入口”放在一起，减少视线跳转。
 defineProps<{
   selectedDocument: DocumentDetail | null
   selectedVersion: DocumentVersion | null
@@ -43,6 +44,7 @@ const emit = defineEmits<{
     </div>
 
     <div v-if="selectedDocument" class="detail-body">
+      <!-- 元信息保持精简，只展示解析和入库决策最需要的三个字段。 -->
       <dl class="metadata">
         <div>
           <dt>文件名</dt>
@@ -58,6 +60,7 @@ const emit = defineEmits<{
         </div>
       </dl>
 
+      <!-- 解析任务本身拆到子组件里，详情面板只负责把当前上下文传进去。 -->
       <ParseJobTimeline
         :current-job="currentJob"
         :can-start-parse="canStartParse"
@@ -68,6 +71,7 @@ const emit = defineEmits<{
         @retry-parse="emit('retryParse')"
       />
 
+      <!-- 这里是页面级引导，不重复展示入库细节，只告诉用户下一站去哪。 -->
       <div class="next-step-panel">
         <div>
           <p class="eyebrow">NEXT STEP</p>
@@ -80,6 +84,7 @@ const emit = defineEmits<{
       </div>
     </div>
 
+    <!-- 未选中文档时直接返回空态，避免展示无意义占位字段。 -->
     <EmptyState v-else title="未选择文档" description="从左侧列表选择一个文档查看详情。" />
   </div>
 </template>

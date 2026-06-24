@@ -4,6 +4,7 @@ import { NButton, NProgress } from 'naive-ui'
 import StatusBadge from '../common/StatusBadge.vue'
 import type { ParseJob } from '../../api/types'
 
+// 这个组件只关心单个解析任务的可视化，不负责轮询和状态流转决策。
 defineProps<{
   currentJob: ParseJob | null
   canStartParse: boolean
@@ -19,6 +20,7 @@ const emit = defineEmits<{
   retryParse: []
 }>()
 
+// 阶段条只表达用户能理解的粗粒度流程，不直接暴露后端全部状态枚举。
 const stageLabels = ['已上传', '解析中', '已解析']
 </script>
 
@@ -42,6 +44,7 @@ const stageLabels = ['已上传', '解析中', '已解析']
         :show-indicator="false"
         :percentage="currentJob.progress_percent"
       />
+      <!-- 阶段条比纯百分比更适合解释“现在任务处在哪一步”。 -->
       <div class="stage-strip">
         <span
           v-for="stage in stageLabels"
@@ -56,6 +59,7 @@ const stageLabels = ['已上传', '解析中', '已解析']
           {{ stage }}
         </span>
       </div>
+      <!-- 错误信息紧贴任务状态展示，方便用户直接决定是否重试。 -->
       <p v-if="currentJob?.error_message" class="timeline-error">{{ currentJob.error_message }}</p>
     </div>
     <div class="job-actions">

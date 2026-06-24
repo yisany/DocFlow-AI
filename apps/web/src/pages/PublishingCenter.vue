@@ -5,6 +5,7 @@ import IndexingStatusCard from '../components/publishing/IndexingStatusCard.vue'
 import PublishableDocumentList from '../components/publishing/PublishableDocumentList.vue'
 import type { DocumentListItem, IndexingRecord } from '../api/types'
 
+// 发布中心把“可提交入库的文档”和“已经提交后的记录”放在同一页，减少来回切换。
 interface PublishMetric {
   label: string
   value: string
@@ -48,6 +49,7 @@ const emit = defineEmits<{
 
 <template>
   <section class="publishing-center">
+    <!-- 顶部指标用于快速判断当前发布积压、进行中和失败情况。 -->
     <div class="publishing-metrics">
       <IndexingStatusCard
         v-for="metric in metrics"
@@ -59,6 +61,7 @@ const emit = defineEmits<{
       />
     </div>
 
+    <!-- 左侧负责选文档并发起入库，右侧负责跟踪已提交记录。 -->
     <div class="publishing-columns">
       <PublishableDocumentList
         :documents="publishableDocuments"
@@ -78,6 +81,7 @@ const emit = defineEmits<{
       />
     </div>
 
+    <!-- 记录详情单独抽到 Drawer，避免主列表被大量字段挤占。 -->
     <IndexingDetailDrawer
       :visible="selectedRecord !== null"
       :record="selectedRecord"

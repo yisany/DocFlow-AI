@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import SideNav, { type NavItem } from './SideNav.vue'
 import TopBar from './TopBar.vue'
+import type { NavItem } from './SideNav.vue'
 
 defineProps<{
   navItems: NavItem[]
@@ -15,22 +15,13 @@ const emit = defineEmits<{
 
 <template>
   <div class="shell">
-    <aside class="sidebar">
-      <a class="brand" href="#" aria-label="DocFlow AI 首页" @click.prevent="emit('navigate', 'overview')">
-        <span class="brand-mark">D</span>
-        <span>DocFlow AI</span>
-      </a>
-
-      <SideNav :items="navItems" :active-key="activeView" @navigate="emit('navigate', $event)" />
-
-      <div class="sidebar-foot">
-        <span class="service-dot"></span>
-        Unified Workspace
-      </div>
-    </aside>
-
     <main class="workspace">
-      <TopBar :current-view-label="currentViewLabel" />
+      <TopBar
+        :nav-items="navItems"
+        :active-view="activeView"
+        :current-view-label="currentViewLabel"
+        @navigate="emit('navigate', $event)"
+      />
       <slot />
       <footer class="workspace-foot">
         <span>API · Worker · Local Storage</span>

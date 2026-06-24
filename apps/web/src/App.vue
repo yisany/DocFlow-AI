@@ -53,6 +53,7 @@ const navItems: NavItem[] = [
   { key: 'chat', label: '知识库问答' },
 ]
 
+// 顶层状态统一放在根组件，页面组件只负责展示和转发事件。
 const activeView = ref<WorkspaceView>('overview')
 const documents = ref<DocumentListItem[]>([])
 const selectedDocument = ref<DocumentDetail | null>(null)
@@ -98,27 +99,27 @@ const pageHeaderMeta = computed(() => {
   if (activeView.value === 'overview') {
     return {
       eyebrow: 'OVERVIEW DASHBOARD',
-      title: '从一个总览页进入整条文档知识链路',
+      title: '总览',
       description: '聚合文档、解析、发布和问答状态，减少用户在多个工程区块之间来回跳转。',
     }
   }
   if (activeView.value === 'documents') {
     return {
       eyebrow: 'DOCUMENT WORKBENCH',
-      title: '上传、解析并预览 Markdown 产物',
+      title: '上传、解析并预览',
       description: '围绕单个文档的上传、解析、预览与后续入库动作，保留现有接口与轮询行为。',
     }
   }
   if (activeView.value === 'publishing') {
     return {
       eyebrow: 'PUBLISHING CENTER',
-      title: '查看可发布文档与入库状态',
+      title: '文档发布 &入库',
       description: '先从统一入口查看当前文档是否可提交入库、入库是否失败，以及下一步是否可以进入问答。',
     }
   }
   return {
     eyebrow: 'KNOWLEDGE CHAT',
-    title: '在统一工作区内发起知识库问答',
+    title: '知识问答',
     description: '保留现有 SSE 问答链路，并为后续引用证据面板和会话工作台改造预留布局空间。',
   }
 })
@@ -185,6 +186,7 @@ const currentCitationEntries = computed(() =>
   })),
 )
 
+// 总览页指标直接由当前内存中的文档列表推导，避免额外接口请求。
 const overviewMetrics = computed(() => {
   const total = documents.value.length
   const parsed = documents.value.filter((document) => document.status === 'parsed').length
@@ -364,6 +366,7 @@ async function refreshConversations(selectId?: string) {
   try {
     const page = await listConversations(1, 50)
     conversations.value = page.items
+    // 刷新后尽量保持原来的选中项；首次进入时退化到列表第一项。
     const nextId = selectId ?? selectedConversation.value?.id ?? page.items[0]?.id
     if (nextId !== undefined) {
       await selectConversation(nextId)
@@ -414,6 +417,7 @@ async function sendQuestion() {
   clearMessages()
   isSendingQuestion.value = true
   chatDraft.value = ''
+  // 先插入一条本地消息，避免用户在 SSE 建链前看到明显空窗。
   const userMessage = optimisticMessage(conversation.id, 'user', question, 'completed')
   selectedConversation.value = {
     ...conversation,
@@ -435,6 +439,7 @@ function handleChatEvent(event: ChatSseEvent) {
     return
   }
   const messageId = event.message_id ?? streamingMessageId.value
+  // 服务端把回答拆成 start / delta / citation / done，多次事件需要合并回同一条助手消息。
   if (event.event_type === 'start' && event.message_id !== null) {
     streamingMessageId.value = event.message_id
     upsertChatMessage(
@@ -482,6 +487,7 @@ function upsertChatMessage(message: ChatMessage) {
   const index = messages.findIndex((item) => item.id === message.id)
   if (index >= 0) {
     const previous = messages[index]
+    // done 事件可能只带最终内容，不重复携带已累计的 citations，这里保留已有引用。
     messages.splice(index, 1, {
       ...previous,
       ...message,
@@ -546,6 +552,7 @@ async function refreshDocuments(selectId?: string) {
   try {
     const page = await listDocuments(1, 50)
     documents.value = page.items
+    // 文档刷新与会话刷新策略一致：优先保留当前上下文，其次选中第一条记录。
     const nextId = selectId ?? selectedDocument.value?.id ?? page.items[0]?.id
     if (nextId !== undefined) {
       await selectDocument(nextId)
@@ -563,6 +570,7 @@ async function refreshDocuments(selectId?: string) {
 }
 
 async function selectDocument(documentId: string) {
+  // 切换文档时主动停掉旧文档的解析/入库轮询，避免旧结果覆盖新上下文。
   stopPolling()
   stopIndexingPolling()
   selectedIndexingRecord.value = null
@@ -659,14 +667,13 @@ async function loadArtifacts(documentId: string) {
   artifacts.value = []
   try {
     artifacts.value = await listArtifacts(documentId)
+    // Markdown 是工作台中的主预览产物，其它产物保留下载入口即可。
     const preview = artifacts.value.find((artifact) => artifact.artifact_kind === 'markdown')
     if (preview !== undefined) {
       markdownPreview.value = await fetchArtifactText(preview.id)
     }
   } catch (error) {
-    if (error instanceof DocFlowApiError && error.code === 'document_not_found') {
-      showError(error)
-    }
+    showError(error)
   } finally {
     isLoadingArtifacts.value = false
   }
@@ -678,6 +685,7 @@ async function loadIndexingRecords(silent = false) {
     indexingRecords.value = []
     return
   }
+  // 轮询路径会频繁调用这里；silent 模式下不重复展示 loading 态，避免界面闪烁。
   if (!silent) {
     isLoadingIndexing.value = true
   }
@@ -760,6 +768,7 @@ async function pollIndexingRecords() {
     stopIndexingPolling()
   }
   if (indexingPollAttempts.value >= 120) {
+    // 轮询上限只负责兜底停止，不默认判定失败，避免误报远端长任务。
     stopIndexingPolling()
   }
 }
@@ -774,6 +783,7 @@ function upsertIndexingRecord(record: IndexingRecord) {
 }
 
 function syncCitationContext(conversation: ConversationDetail | null) {
+  // 切换会话后默认聚焦“最近一次带引用的回答”，让右侧证据面板立刻有上下文。
   const latestCitationMessage =
     conversation === null
       ? null
@@ -971,13 +981,10 @@ function messageStatusTone(status?: string) {
         :description="pageHeaderMeta.description"
       >
         <template #actions>
-          <NButton v-if="activeView === 'overview' || activeView === 'documents'" type="primary" round @click="openFilePicker" :disabled="isUploading">
-            上传 DOCX
-          </NButton>
-          <NButton v-else-if="activeView === 'publishing'" secondary round @click="refreshDocuments()" :disabled="isLoadingDocuments">
+          <NButton v-if="activeView === 'publishing'" secondary round @click="refreshDocuments()" :disabled="isLoadingDocuments">
             刷新状态
           </NButton>
-          <NButton v-else type="primary" round @click="startConversation" :disabled="isCreatingConversation">
+          <NButton v-else-if="activeView === 'chat'" type="primary" round @click="startConversation" :disabled="isCreatingConversation">
             新建会话
           </NButton>
         </template>

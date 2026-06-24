@@ -22,6 +22,7 @@ export function useParseJobPolling(
     try {
       const job = await fetchJob(activeJobId)
       await onUpdate(job)
+      // 到达终态或超过轮询上限都立即停表，避免后台任务异常时无限请求。
       if (TERMINAL_STATUSES.has(job.status) || attempts >= 120) {
         stopPolling()
         return
@@ -52,6 +53,7 @@ export function useParseJobPolling(
     isPolling.value = false
   }
 
+  // 组件销毁时统一清理定时器，避免离开页面后继续更新已卸载状态。
   onBeforeUnmount(stopPolling)
 
   return { isPolling, startPolling, stopPolling }

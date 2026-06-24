@@ -3,6 +3,7 @@ import EmptyState from '../common/EmptyState.vue'
 import CitationCard from './CitationCard.vue'
 import type { ChatCitation } from '../../api/types'
 
+// 证据面板只消费已经整理好的 citation 条目，不参与 citation 生成或筛选。
 interface CitationEntry {
   key: string
   title: string
@@ -30,6 +31,7 @@ const emit = defineEmits<{
       title="暂无引用"
       description="当前回答还没有返回 citations，或该会话尚未产生可追溯证据。"
     />
+    <!-- 这里按列表渲染是为了保留后续扩展更多证据字段的空间。 -->
     <div v-else class="citation-card-list">
       <CitationCard
         v-for="entry in citations"

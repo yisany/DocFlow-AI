@@ -55,9 +55,11 @@ defineProps<{
           class="download-row"
           :href="getDownloadUrl(artifact.id)"
         >
-          <span>
-            <strong>{{ artifact.filename }}</strong>
-            <small>{{ artifact.artifact_kind }} · {{ formatBytes(artifact.file_size_bytes) }}</small>
+          <span class="download-copy">
+            <strong class="download-name">{{ artifact.filename }}</strong>
+            <small class="download-meta">
+              {{ artifact.artifact_kind }} · {{ formatBytes(artifact.file_size_bytes) }}
+            </small>
           </span>
           <StatusBadge label="下载" tone="info" />
         </a>
@@ -65,3 +67,42 @@ defineProps<{
     </div>
   </div>
 </template>
+
+<style scoped>
+.download-list {
+  display: grid;
+  align-content: start;
+  max-height: 420px;
+  padding-right: 8px;
+  overflow: auto;
+}
+
+.download-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.download-name {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.download-meta {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .download-list {
+    max-height: none;
+    padding-right: 0;
+  }
+
+  .download-meta {
+    white-space: normal;
+  }
+}
+</style>
