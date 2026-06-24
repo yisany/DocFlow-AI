@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { NButton, NCard } from 'naive-ui'
+import { NButton } from 'naive-ui'
 
 import {
   artifactDownloadUrl,
@@ -21,10 +21,7 @@ import {
   streamChatAnswer,
   uploadDocument,
 } from './api/client'
-import EmptyState from './components/common/EmptyState.vue'
 import ErrorNotice from './components/common/ErrorNotice.vue'
-import LoadingBlock from './components/common/LoadingBlock.vue'
-import StatusBadge from './components/common/StatusBadge.vue'
 import AppProvider from './components/providers/AppProvider.vue'
 import AppShell from './components/layout/AppShell.vue'
 import PageHeader from './components/layout/PageHeader.vue'
@@ -33,6 +30,7 @@ import type { NavItem } from './components/layout/SideNav.vue'
 import DocumentWorkbench from './pages/DocumentWorkbench.vue'
 import OverviewDashboard from './pages/OverviewDashboard.vue'
 import PublishingCenter from './pages/PublishingCenter.vue'
+import ChatWorkspace from './pages/ChatWorkspace.vue'
 import type {
   Artifact,
   ChatCitation,
@@ -67,6 +65,8 @@ const conversations = ref<Conversation[]>([])
 const selectedConversation = ref<ConversationDetail | null>(null)
 const chatDraft = ref('')
 const streamingMessageId = ref<string | null>(null)
+const citationSourceMessageId = ref<string | null>(null)
+const activeCitationKey = ref<string | null>(null)
 
 const isLoadingDocuments = ref(false)
 const isLoadingConversations = ref(false)
@@ -161,6 +161,28 @@ const canSendQuestion = computed(
     selectedConversation.value !== null &&
     chatDraft.value.trim().length > 0 &&
     !isSendingQuestion.value,
+)
+
+const currentCitationMessage = computed(() => {
+  const conversation = selectedConversation.value
+  if (conversation === null) {
+    return null
+  }
+  if (citationSourceMessageId.value !== null) {
+    const exact = conversation.messages.find((message) => message.id === citationSourceMessageId.value)
+    if (exact !== undefined && exact.citations.length > 0) {
+      return exact
+    }
+  }
+  return [...conversation.messages].reverse().find((message) => message.citations.length > 0) ?? null
+})
+
+const currentCitationEntries = computed(() =>
+  (currentCitationMessage.value?.citations ?? []).map((citation) => ({
+    key: citationKey(currentCitationMessage.value?.id ?? 'none', citation),
+    title: citationTitle(citation),
+    citation,
+  })),
 )
 
 const overviewMetrics = computed(() => {
@@ -347,6 +369,7 @@ async function refreshConversations(selectId?: string) {
       await selectConversation(nextId)
     } else {
       selectedConversation.value = null
+      syncCitationContext(null)
     }
   } catch (error) {
     showError(error)
@@ -374,6 +397,7 @@ async function selectConversation(conversationId: string) {
   isLoadingMessages.value = true
   try {
     selectedConversation.value = await getConversation(conversationId)
+    syncCitationContext(selectedConversation.value)
   } catch (error) {
     showError(error)
   } finally {
@@ -491,6 +515,8 @@ function appendAssistantCitation(messageId: string | null, citation: ChatCitatio
       : message,
   )
   selectedConversation.value = { ...selectedConversation.value, messages }
+  citationSourceMessageId.value = messageId
+  activeCitationKey.value = citationKey(messageId, citation)
 }
 
 function optimisticMessage(
@@ -747,6 +773,18 @@ function upsertIndexingRecord(record: IndexingRecord) {
   indexingRecords.value.push(record)
 }
 
+function syncCitationContext(conversation: ConversationDetail | null) {
+  const latestCitationMessage =
+    conversation === null
+      ? null
+      : [...conversation.messages].reverse().find((message) => message.citations.length > 0) ?? null
+  citationSourceMessageId.value = latestCitationMessage?.id ?? null
+  activeCitationKey.value =
+    latestCitationMessage?.citations[0] !== undefined
+      ? citationKey(latestCitationMessage.id, latestCitationMessage.citations[0])
+      : null
+}
+
 async function startIndexingForDocument(documentId: string) {
   await selectDocument(documentId)
   await startIndexing()
@@ -873,6 +911,19 @@ function messageStatusLabel(status?: string) {
 
 function citationTitle(citation: ChatCitation) {
   return citation.document_title ?? citation.section_title ?? citation.chunk_id ?? '未命名来源'
+}
+
+function citationKey(messageId: string, citation: ChatCitation) {
+  return `${messageId}:${citation.id ?? citation.rank}:${citation.chunk_id ?? citation.document_id ?? 'none'}`
+}
+
+function focusCitation(messageId: string, citation: ChatCitation) {
+  citationSourceMessageId.value = messageId
+  activeCitationKey.value = citationKey(messageId, citation)
+}
+
+function focusCitationByKey(key: string) {
+  activeCitationKey.value = key
 }
 
 function documentStatusTone(status?: string) {
@@ -1003,97 +1054,30 @@ function messageStatusTone(status?: string) {
         @open-chat="setActiveView('chat')"
       />
 
-      <NCard v-else class="chat-workspace" id="chat" aria-label="知识库问答" :bordered="false">
-        <div class="chat-layout">
-          <aside class="conversation-list" aria-label="会话列表">
-            <div class="chat-subheading">
-              <strong>会话</strong>
-              <button
-                class="text-action"
-                type="button"
-                @click="refreshConversations()"
-                :disabled="isLoadingConversations"
-              >
-                刷新
-              </button>
-            </div>
-            <LoadingBlock v-if="isLoadingConversations" title="正在加载会话" :lines="3" compact />
-            <EmptyState
-              v-else-if="conversations.length === 0"
-              title="暂无会话"
-              description="先创建一个会话，再基于当前知识库提问。"
-            />
-            <button
-              v-for="conversation in conversations"
-              v-else
-              :key="conversation.id"
-              class="conversation-row"
-              :class="{ selected: conversation.id === selectedConversation?.id }"
-              type="button"
-              @click="selectConversation(conversation.id)"
-            >
-              <span>{{ conversation.title ?? '知识库问答' }}</span>
-              <small>{{ conversation.ragflow_dataset_id }}</small>
-            </button>
-          </aside>
-
-          <div class="chat-panel">
-            <div class="chat-thread" aria-live="polite">
-              <LoadingBlock v-if="isLoadingMessages" title="正在加载消息" :lines="4" />
-              <EmptyState
-                v-else-if="selectedConversation === null"
-                title="选择一个会话"
-                description="选择或创建会话后开始提问。"
-              />
-              <EmptyState
-                v-else-if="selectedConversation.messages.length === 0"
-                title="当前会话暂无消息"
-                description="发送一个问题，系统会通过知识库流式生成回答。"
-              />
-              <article
-                v-for="message in selectedConversation?.messages ?? []"
-                v-else
-                :key="message.id"
-                class="chat-message"
-                :class="message.role"
-              >
-                <header class="message-meta">
-                  <strong>{{ messageRoleLabel(message.role) }}</strong>
-                  <StatusBadge :label="messageStatusLabel(message.status)" :tone="messageStatusTone(message.status)" />
-                </header>
-                <p class="message-content">
-                  {{ message.content || (message.status === 'streaming' ? '正在生成...' : '暂无内容') }}
-                </p>
-                <p v-if="message.error_message" class="chat-error">{{ message.error_message }}</p>
-                <div v-if="message.citations.length > 0" class="citation-list">
-                  <div v-for="citation in message.citations" :key="`${message.id}-${citation.rank}-${citation.chunk_id}`">
-                    <strong>{{ citationTitle(citation) }}</strong>
-                    <small v-if="citation.section_title">{{ citation.section_title }}</small>
-                    <p v-if="citation.excerpt">{{ citation.excerpt }}</p>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            <form class="chat-composer" @submit.prevent="sendQuestion">
-              <label class="visually-hidden" for="chat-question">输入问题</label>
-              <textarea
-                id="chat-question"
-                v-model="chatDraft"
-                rows="3"
-                placeholder="基于当前知识库提问"
-                :disabled="selectedConversation === null || isSendingQuestion"
-              ></textarea>
-              <div class="composer-actions">
-                <span>{{ streamingMessageId ? '正在接收流式回答' : 'SSE /api' }}</span>
-                <NButton class="primary-action" type="primary" round attr-type="submit" :disabled="!canSendQuestion">
-                  发送问题
-                </NButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      </NCard>
+      <ChatWorkspace
+        v-else
+        :conversations="conversations"
+        :selected-conversation="selectedConversation"
+        :chat-draft="chatDraft"
+        :is-loading-conversations="isLoadingConversations"
+        :is-loading-messages="isLoadingMessages"
+        :is-sending-question="isSendingQuestion"
+        :can-send-question="canSendQuestion"
+        :streaming-message-id="streamingMessageId"
+        :active-citation-key="activeCitationKey"
+        :citations="currentCitationEntries"
+        :get-role-label="messageRoleLabel"
+        :get-status-label="messageStatusLabel"
+        :get-status-tone="messageStatusTone"
+        :get-citation-title="citationTitle"
+        :get-citation-key="citationKey"
+        @refresh-conversations="refreshConversations()"
+        @select-conversation="selectConversation"
+        @update-draft="chatDraft = $event"
+        @send-question="sendQuestion"
+        @select-citation="focusCitation"
+        @select-citation-key="focusCitationByKey"
+      />
     </AppShell>
   </AppProvider>
 </template>

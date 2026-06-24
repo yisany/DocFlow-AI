@@ -4,7 +4,7 @@
 
 - 版本：v0.3.1
 - Feature 编号：001
-- 状态：ready
+- 状态：done
 - 关联 baseline：docs/baseline/v0_3_1_baseline.md
 - 关联 mapping：docs/mapping/v0_3_1_mapping.md
 - 推荐分支：feature/v0.3.1_naive_ui_design_system
@@ -97,9 +97,9 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 001 | docs/task/v0_3_1/task_v0_3_1_001_install_naive_ui_provider.md | 安装 Naive UI 并接入全局 Provider | ready |
-| Task 002 | docs/task/v0_3_1/task_v0_3_1_002_add_common_ui_components.md | 新增 StatusBadge、EmptyState、ErrorNotice、LoadingBlock 等通用组件 | ready |
-| Task 003 | docs/task/v0_3_1/task_v0_3_1_003_define_theme_tokens.md | 定义主题变量和基础视觉规范 | ready |
+| Task 001 | docs/task/v0_3_1/task_v0_3_1_001_install_naive_ui_provider.md | 安装 Naive UI 并接入全局 Provider | done |
+| Task 002 | docs/task/v0_3_1/task_v0_3_1_002_add_common_ui_components.md | 新增 StatusBadge、EmptyState、ErrorNotice、LoadingBlock 等通用组件 | done |
+| Task 003 | docs/task/v0_3_1/task_v0_3_1_003_define_theme_tokens.md | 定义主题变量和基础视觉规范 | done |
 
 ## 9. 验收标准
 

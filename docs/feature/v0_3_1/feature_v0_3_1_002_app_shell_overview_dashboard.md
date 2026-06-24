@@ -4,7 +4,7 @@
 
 - 版本：v0.3.1
 - Feature 编号：002
-- 状态：ready
+- 状态：done
 - 关联 baseline：docs/baseline/v0_3_1_baseline.md
 - 关联 mapping：docs/mapping/v0_3_1_mapping.md
 - 推荐分支：feature/v0.3.1_app_shell_overview_dashboard
@@ -109,9 +109,9 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 004 | docs/task/v0_3_1/task_v0_3_1_004_add_app_shell_navigation.md | 新增 AppShell、导航和页面头部 | ready |
-| Task 005 | docs/task/v0_3_1/task_v0_3_1_005_add_overview_dashboard.md | 新增工作台总览页和核心统计卡片 | ready |
-| Task 006 | docs/task/v0_3_1/task_v0_3_1_006_add_dashboard_todo_panel.md | 新增最近文档、待办和异常任务展示 | ready |
+| Task 004 | docs/task/v0_3_1/task_v0_3_1_004_add_app_shell_navigation.md | 新增 AppShell、导航和页面头部 | done |
+| Task 005 | docs/task/v0_3_1/task_v0_3_1_005_add_overview_dashboard.md | 新增工作台总览页和核心统计卡片 | done |
+| Task 006 | docs/task/v0_3_1/task_v0_3_1_006_add_dashboard_todo_panel.md | 新增最近文档、待办和异常任务展示 | done |
 
 ## 9. 验收标准
 

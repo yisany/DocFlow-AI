@@ -4,7 +4,7 @@
 
 - 版本：v0.3.1
 - Feature 编号：003
-- 状态：ready
+- 状态：done
 - 关联 baseline：docs/baseline/v0_3_1_baseline.md
 - 关联 mapping：docs/mapping/v0_3_1_mapping.md
 - 推荐分支：feature/v0.3.1_document_parsing_workbench
@@ -108,9 +108,9 @@ Markdown 预览应重点解决可读性：
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 007 | docs/task/v0_3_1/task_v0_3_1_007_refactor_document_upload_list.md | 优化上传区和文档列表 | ready |
-| Task 008 | docs/task/v0_3_1/task_v0_3_1_008_add_document_detail_parse_timeline.md | 新增文档详情和解析流程展示 | ready |
-| Task 009 | docs/task/v0_3_1/task_v0_3_1_009_optimize_markdown_preview.md | 优化 Markdown 预览、空态和错误态 | ready |
+| Task 007 | docs/task/v0_3_1/task_v0_3_1_007_refactor_document_upload_list.md | 优化上传区和文档列表 | done |
+| Task 008 | docs/task/v0_3_1/task_v0_3_1_008_add_document_detail_parse_timeline.md | 新增文档详情和解析流程展示 | done |
+| Task 009 | docs/task/v0_3_1/task_v0_3_1_009_optimize_markdown_preview.md | 优化 Markdown 预览、空态和错误态 | done |
 
 ## 9. 验收标准
 

@@ -4,7 +4,7 @@
 
 - 版本：v0.3.1
 - Feature 编号：005
-- 状态：ready
+- 状态：done
 - 关联 baseline：docs/baseline/v0_3_1_baseline.md
 - 关联 mapping：docs/mapping/v0_3_1_mapping.md
 - 推荐分支：feature/v0.3.1_chat_citation_workspace
@@ -111,9 +111,9 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Task 013 | docs/task/v0_3_1/task_v0_3_1_013_refactor_chat_layout.md | 重构问答页三栏布局和会话列表 | ready |
-| Task 014 | docs/task/v0_3_1/task_v0_3_1_014_optimize_chat_thread_composer.md | 优化消息流、输入区和 SSE 生成状态 | ready |
-| Task 015 | docs/task/v0_3_1/task_v0_3_1_015_add_citation_evidence_panel.md | 新增引用证据面板和引用高亮交互 | ready |
+| Task 013 | docs/task/v0_3_1/task_v0_3_1_013_refactor_chat_layout.md | 重构问答页三栏布局和会话列表 | done |
+| Task 014 | docs/task/v0_3_1/task_v0_3_1_014_optimize_chat_thread_composer.md | 优化消息流、输入区和 SSE 生成状态 | done |
+| Task 015 | docs/task/v0_3_1/task_v0_3_1_015_add_citation_evidence_panel.md | 新增引用证据面板和引用高亮交互 | done |
 
 ## 9. 验收标准
 
