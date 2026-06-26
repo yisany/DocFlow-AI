@@ -93,6 +93,7 @@ defineProps<{
 .download-meta {
   flex: 0 1 auto;
   white-space: nowrap;
+  color: var(--muted);
 }
 
 @media (max-width: 760px) {

@@ -33,6 +33,7 @@
 | Feature 005 | docs/feature/v0_3_1/feature_v0_3_1_005_chat_citation_workspace.md | Task 013 | docs/task/v0_3_1/task_v0_3_1_013_refactor_chat_layout.md | docs/status/v0_3_1/status_task_v0_3_1_013_refactor_chat_layout.md | done |
 | Feature 005 | docs/feature/v0_3_1/feature_v0_3_1_005_chat_citation_workspace.md | Task 014 | docs/task/v0_3_1/task_v0_3_1_014_optimize_chat_thread_composer.md | docs/status/v0_3_1/status_task_v0_3_1_014_optimize_chat_thread_composer.md | done |
 | Feature 005 | docs/feature/v0_3_1/feature_v0_3_1_005_chat_citation_workspace.md | Task 015 | docs/task/v0_3_1/task_v0_3_1_015_add_citation_evidence_panel.md | docs/status/v0_3_1/status_task_v0_3_1_015_add_citation_evidence_panel.md | done |
+| Feature 001 | docs/feature/v0_3_1/feature_v0_3_1_001_naive_ui_design_system.md | Task 017 | docs/task/v0_3_1/task_v0_3_1_017_rebuild_frontend_from_topnav_prototype.md | docs/status/v0_3_1/status_task_v0_3_1_017_rebuild_frontend_from_topnav_prototype.md | done |
 
 ## 4. 推荐执行顺序
 
@@ -51,13 +52,14 @@
 13. Task 013：重构问答页三栏布局与会话列表。
 14. Task 014：优化消息流、输入区与 SSE 状态。
 15. Task 015：新增引用证据面板与高亮交互。
+16. Task 017：基于顶部导航原型重建前端视觉层。
 
 ## 5. 当前完成情况
 
 | 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
 | --- | --- | --- | --- | --- |
 | Feature | 5 | 5 | 0 | 0 |
-| Task | 15 | 15 | 0 | 0 |
+| Task | 16 | 16 | 0 | 0 |
 
 ## 6. 备注
 
@@ -65,3 +67,4 @@
 - 每个 task 已完成并生成对应 `docs/status/v0_3_1/` 文档。
 - 5 个 feature 已按设计系统基座、AppShell、解析工作台、发布中心、问答工作台顺序完成。
 - 本版本不应改动后端业务闭环、RAGFlow 协议、DOCX 解析算法和 SSE 协议。
+- Task 017 作为原型驱动的视觉层重建收口任务，要求保留现有路由和接口逻辑。

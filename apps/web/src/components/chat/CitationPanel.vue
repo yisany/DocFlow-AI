@@ -48,16 +48,16 @@ const emit = defineEmits<{
 <style scoped>
 .citation-panel {
   min-width: 0;
-  padding: 22px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
 }
 
 .citation-card-list {
   display: grid;
-  gap: 12px;
-  padding-top: 18px;
+  gap: 8px;
+  padding-top: 12px;
 }
 </style>

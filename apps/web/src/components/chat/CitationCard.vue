@@ -27,33 +27,35 @@ const emit = defineEmits<{
 <style scoped>
 .citation-card {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  padding: 16px;
+  padding: 10px 12px;
   color: inherit;
   text-align: left;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid var(--line-soft);
-  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .citation-card.active {
-  border-color: rgba(59, 130, 246, 0.4);
-  background: rgba(219, 234, 254, 0.82);
+  border-color: #cfe5ff;
+  background: #f5f9ff;
 }
 
 .citation-card p,
 .citation-card small {
   margin: 0;
-  color: var(--ink-body);
-  line-height: 1.6;
+  color: #4e5969;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .citation-meta {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  color: var(--ink-muted);
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 11px;
 }
 </style>

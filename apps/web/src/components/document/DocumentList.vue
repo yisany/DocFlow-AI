@@ -63,3 +63,10 @@ const emit = defineEmits<{
     </button>
   </div>
 </template>
+
+<style scoped>
+.document-list-content {
+  display: grid;
+  gap: 10px;
+}
+</style>

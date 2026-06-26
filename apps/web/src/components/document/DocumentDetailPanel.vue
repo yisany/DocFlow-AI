@@ -58,6 +58,10 @@ const emit = defineEmits<{
           <dt>版本</dt>
           <dd>v{{ selectedVersion?.version_number }}</dd>
         </div>
+        <div>
+          <dt>解析任务</dt>
+          <dd>{{ currentJob?.id ?? '未创建' }}</dd>
+        </div>
       </dl>
 
       <!-- 解析任务本身拆到子组件里，详情面板只负责把当前上下文传进去。 -->
@@ -78,7 +82,7 @@ const emit = defineEmits<{
           <strong>解析完成后进入知识库发布中心</strong>
           <p>文档产物确认无误后，再在发布中心提交 RAGFlow 入库。</p>
         </div>
-        <NButton tertiary round @click="emit('goPublishing')" :disabled="selectedDocumentDisplayStatus !== 'parsed'">
+        <NButton type="primary" tertiary @click="emit('goPublishing')" :disabled="selectedDocumentDisplayStatus !== 'parsed'">
           前往发布中心
         </NButton>
       </div>
@@ -95,15 +99,16 @@ const emit = defineEmits<{
   justify-content: space-between;
   gap: 20px;
   align-items: center;
-  padding: 20px 22px;
-  background: rgba(219, 234, 254, 0.42);
-  border: 1px solid rgba(96, 165, 250, 0.24);
-  border-radius: 22px;
+  padding: 14px;
+  background: #fbfcff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 .next-step-panel p:last-child {
   margin: 8px 0 0;
-  color: var(--ink-body);
+  color: var(--muted);
+  font-size: 12px;
   line-height: 1.7;
 }
 

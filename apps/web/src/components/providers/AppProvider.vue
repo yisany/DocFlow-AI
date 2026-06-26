@@ -11,26 +11,34 @@ import {
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#2563eb',
-    primaryColorHover: '#1d4ed8',
-    primaryColorPressed: '#1e40af',
-    successColor: '#0f766e',
-    warningColor: '#b45309',
-    errorColor: '#b91c1c',
-    borderRadius: '18px',
+    primaryColor: '#18a058',
+    primaryColorHover: '#36ad6a',
+    primaryColorPressed: '#0c7a43',
+    infoColor: '#2080f0',
+    successColor: '#18a058',
+    warningColor: '#f59e0b',
+    errorColor: '#d03050',
+    borderRadius: '8px',
     fontFamily:
-      '"IBM Plex Sans", "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif',
-    fontFamilyMono:
-      '"IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
+      '"Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif',
+    fontFamilyMono: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
   },
   Card: {
-    borderRadius: '24px',
+    borderRadius: '16px',
     color: '#ffffff',
+    borderColor: '#e5e7eb',
   },
   Layout: {
-    color: 'transparent',
-    siderColor: 'transparent',
-    headerColor: 'transparent',
+    color: '#f5f7fa',
+    siderColor: '#f5f7fa',
+    headerColor: '#ffffff',
+  },
+  Button: {
+    borderRadiusMedium: '8px',
+    borderRadiusLarge: '8px',
+  },
+  Tag: {
+    borderRadius: '6px',
   },
 }
 </script>

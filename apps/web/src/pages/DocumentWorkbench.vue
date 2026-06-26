@@ -1,83 +1,302 @@
 <script setup lang="ts">
+import { computed, nextTick, onMounted, watch, ref } from 'vue'
 import { NCard } from 'naive-ui'
+import { useRoute, useRouter } from 'vue-router'
 
+import {
+  artifactDownloadUrl,
+  createParseJob,
+  DocFlowApiError,
+  fetchArtifactText,
+  getDocument,
+  getParseJob,
+  listArtifacts,
+  listDocuments,
+  listIndexingRecords,
+  retryParseJob,
+  uploadDocument,
+} from '../api/client'
+import type { Artifact, DocumentDetail, DocumentListItem, IndexingRecord, ParseJob } from '../api/types'
+import ErrorNotice from '../components/common/ErrorNotice.vue'
 import DocumentDetailPanel from '../components/document/DocumentDetailPanel.vue'
 import DocumentList from '../components/document/DocumentList.vue'
 import MarkdownPreview from '../components/document/MarkdownPreview.vue'
 import UploadPanel from '../components/document/UploadPanel.vue'
-import type { Artifact, DocumentDetail, DocumentListItem, DocumentVersion, ParseJob } from '../api/types'
+import { useParseJobPolling } from '../composables/useParseJobPolling'
+import {
+  documentDisplayStatus,
+  documentStatusLabel,
+  documentStatusTone,
+  formatBytes,
+} from '../utils/display'
 
-// 文档工作台是“上传 -> 选中文档 -> 查看详情 -> 预览产物”的页面编排层。
-defineProps<{
-  documents: DocumentListItem[]
-  selectedDocument: DocumentDetail | null
-  selectedVersion: DocumentVersion | null
-  selectedDocumentDisplayStatus?: string
-  currentJob: ParseJob | null
-  artifacts: Artifact[]
-  markdownArtifact?: Artifact
-  downloadableArtifacts: Artifact[]
-  markdownPreview: string
-  isLoadingDocuments: boolean
-  isLoadingArtifacts: boolean
-  isUploading: boolean
-  uploadProgress: number | null
-  canStartParse: boolean
-  canRetry: boolean
-  getStatusLabel: (status?: string) => string
-  getStatusTone: (
-    status?: string,
-  ) => 'neutral' | 'info' | 'success' | 'warning' | 'error'
-  getDisplayStatus: (document: DocumentListItem) => string | undefined
-  getDownloadUrl: (artifactId: string) => string
-  formatBytes: (bytes?: number) => string
-}>()
+const route = useRoute()
+const router = useRouter()
 
-const emit = defineEmits<{
-  openPicker: []
-  fileInputChange: [event: Event]
-  dropFile: [file: File]
-  refreshDocuments: []
-  selectDocument: [documentId: string]
-  startParse: []
-  retryParse: []
-  goPublishing: []
-}>()
+const documents = ref<DocumentListItem[]>([])
+const selectedDocument = ref<DocumentDetail | null>(null)
+const currentJob = ref<ParseJob | null>(null)
+const indexingRecords = ref<IndexingRecord[]>([])
+const artifacts = ref<Artifact[]>([])
+const markdownPreview = ref('')
+
+const isLoadingDocuments = ref(false)
+const isLoadingArtifacts = ref(false)
+const isUploading = ref(false)
+const uploadProgress = ref<number | null>(null)
+const errorMessage = ref('')
+const noticeMessage = ref('')
+
+const { isPolling, startPolling, stopPolling } = useParseJobPolling(
+  getParseJob,
+  handlePolledJob,
+  showError,
+)
+
+const selectedVersion = computed(() => selectedDocument.value?.latest_version ?? null)
+const markdownArtifact = computed(() =>
+  artifacts.value.find((artifact) => artifact.artifact_kind === 'markdown'),
+)
+const downloadableArtifacts = computed(() =>
+  artifacts.value.filter((artifact) => artifact.artifact_kind !== 'markdown'),
+)
+const currentIndexingRecord = computed(
+  () =>
+    indexingRecords.value.find((record) => record.is_current && record.status !== 'superseded') ??
+    indexingRecords.value[indexingRecords.value.length - 1] ??
+    null,
+)
+const selectedDocumentDisplayStatus = computed(() =>
+  documentDisplayStatus(selectedDocument.value, currentIndexingRecord.value?.status === 'ready'),
+)
+const canStartParse = computed(
+  () =>
+    selectedDocument.value !== null &&
+    ['uploaded', 'failed'].includes(selectedDocumentDisplayStatus.value ?? '') &&
+    currentJob.value?.status !== 'parsing' &&
+    !isPolling.value,
+)
+const canRetry = computed(() => currentJob.value?.status === 'failed')
+
+onMounted(() => {
+  void refreshDocuments(route.query.documentId?.toString())
+  if (route.query.upload === '1') {
+    void nextTick(openFilePicker)
+  }
+})
+
+watch(
+  () => route.query.upload,
+  (value) => {
+    if (value === '1') {
+      void nextTick(openFilePicker)
+    }
+  },
+)
+
+async function refreshDocuments(selectId?: string) {
+  isLoadingDocuments.value = true
+  try {
+    const page = await listDocuments(1, 50)
+    documents.value = page.items
+    const nextId = selectId ?? selectedDocument.value?.id ?? page.items[0]?.id
+    if (nextId !== undefined) {
+      await selectDocument(nextId)
+    } else {
+      selectedDocument.value = null
+      currentJob.value = null
+      artifacts.value = []
+      indexingRecords.value = []
+      markdownPreview.value = ''
+    }
+  } catch (error) {
+    showError(error)
+  } finally {
+    isLoadingDocuments.value = false
+  }
+}
+
+async function selectDocument(documentId: string) {
+  stopPolling()
+  try {
+    selectedDocument.value = await getDocument(documentId)
+    currentJob.value = null
+    await loadArtifacts(documentId)
+    await loadIndexingRecords()
+  } catch (error) {
+    showError(error)
+  }
+}
+
+function openFilePicker() {
+  document.getElementById('doc-upload-input')?.click()
+}
+
+async function handleFileInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file !== undefined) {
+    await handleUpload(file)
+  }
+}
+
+async function handleUpload(file: File) {
+  clearMessages()
+  if (!file.name.toLowerCase().endsWith('.docx')) {
+    errorMessage.value = '请选择 DOCX 文件'
+    return
+  }
+  isUploading.value = true
+  uploadProgress.value = 0
+  try {
+    const document = await uploadDocument(file, (progress) => {
+      uploadProgress.value = progress.percent
+    })
+    noticeMessage.value = '上传完成'
+    await router.replace({ name: 'documents', query: { documentId: document.id } })
+    await refreshDocuments(document.id)
+  } catch (error) {
+    showError(error)
+  } finally {
+    isUploading.value = false
+    uploadProgress.value = null
+  }
+}
+
+async function startParse() {
+  if (selectedDocument.value === null || !canStartParse.value) {
+    return
+  }
+  clearMessages()
+  try {
+    const job = await createParseJob(selectedDocument.value.id)
+    currentJob.value = job
+    startPolling(job.id)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+async function retryCurrentJob() {
+  if (currentJob.value === null) {
+    return
+  }
+  clearMessages()
+  try {
+    const job = await retryParseJob(currentJob.value.id)
+    currentJob.value = job
+    startPolling(job.id)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+async function handlePolledJob(job: ParseJob) {
+  currentJob.value = job
+  if (job.status === 'parsed' && selectedDocument.value !== null) {
+    noticeMessage.value = '解析完成'
+    await refreshDocuments(selectedDocument.value.id)
+    await loadArtifacts(selectedDocument.value.id)
+    await loadIndexingRecords()
+  }
+  if (job.status === 'failed') {
+    errorMessage.value = job.error_message ?? '解析失败'
+  }
+}
+
+async function loadArtifacts(documentId: string) {
+  isLoadingArtifacts.value = true
+  markdownPreview.value = ''
+  artifacts.value = []
+  try {
+    artifacts.value = await listArtifacts(documentId)
+    const preview = artifacts.value.find((artifact) => artifact.artifact_kind === 'markdown')
+    if (preview !== undefined) {
+      markdownPreview.value = await fetchArtifactText(preview.id)
+    }
+  } catch (error) {
+    showError(error)
+  } finally {
+    isLoadingArtifacts.value = false
+  }
+}
+
+async function loadIndexingRecords() {
+  const versionId = selectedVersion.value?.id
+  if (versionId === undefined) {
+    indexingRecords.value = []
+    return
+  }
+  try {
+    indexingRecords.value = await listIndexingRecords(versionId)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+function goPublishing() {
+  void router.push({
+    name: 'publishing',
+    query: selectedDocument.value === null ? undefined : { documentId: selectedDocument.value.id },
+  })
+}
+
+function showError(error: unknown) {
+  if (error instanceof DocFlowApiError) {
+    errorMessage.value = error.message
+    return
+  }
+  errorMessage.value = '操作失败，请稍后重试'
+}
+
+function clearMessages() {
+  errorMessage.value = ''
+  noticeMessage.value = ''
+}
 </script>
 
 <template>
   <div class="document-workbench">
-    <!-- 上传区只负责触发文件入口，真正的上传逻辑仍在根组件执行。 -->
-    <UploadPanel
-      :is-uploading="isUploading"
-      :upload-progress="uploadProgress"
-      @open-picker="emit('openPicker')"
-      @drop-file="emit('dropFile', $event)"
-    >
-      <template #input>
-        <input
-          id="doc-upload-input"
-          class="visually-hidden"
-          type="file"
-          accept=".docx"
-          @change="emit('fileInputChange', $event)"
-        />
-      </template>
-    </UploadPanel>
+    <ErrorNotice
+      v-if="errorMessage"
+      :message="errorMessage"
+      retry-label="刷新文档"
+      @retry="refreshDocuments()"
+    />
+    <p v-if="errorMessage" class="visually-hidden" role="alert">{{ errorMessage }}</p>
+    <p v-if="noticeMessage" class="message success" role="status">{{ noticeMessage }}</p>
 
-    <section class="workspace-grid">
-      <!-- 左列是文档目录，右列是当前选中文档的操作上下文。 -->
+    <section class="workspace-grid parser-grid">
       <NCard class="document-list" aria-label="文档列表" :bordered="false">
+        <UploadPanel
+          :is-uploading="isUploading"
+          :upload-progress="uploadProgress"
+          @open-picker="openFilePicker"
+          @drop-file="handleUpload"
+        >
+          <template #input>
+            <input
+              id="doc-upload-input"
+              class="visually-hidden"
+              type="file"
+              accept=".docx"
+              @change="handleFileInput"
+            />
+          </template>
+        </UploadPanel>
+
         <DocumentList
+          class="document-list-stack"
           :documents="documents"
           :selected-document-id="selectedDocument?.id"
           :is-loading="isLoadingDocuments"
-          :get-status-label="getStatusLabel"
-          :get-status-tone="getStatusTone"
-          :get-display-status="getDisplayStatus"
-          @refresh="emit('refreshDocuments')"
-          @select="emit('selectDocument', $event)"
-          @upload="emit('openPicker')"
+          :get-status-label="documentStatusLabel"
+          :get-status-tone="documentStatusTone"
+          :get-display-status="(document) => documentDisplayStatus(document)"
+          @refresh="refreshDocuments()"
+          @select="selectDocument"
+          @upload="openFilePicker"
         />
       </NCard>
 
@@ -90,16 +309,15 @@ const emit = defineEmits<{
           :can-start-parse="canStartParse"
           :can-retry="canRetry"
           :format-bytes="formatBytes"
-          :get-status-label="getStatusLabel"
-          :get-status-tone="getStatusTone"
-          @start-parse="emit('startParse')"
-          @retry-parse="emit('retryParse')"
-          @go-publishing="emit('goPublishing')"
+          :get-status-label="documentStatusLabel"
+          :get-status-tone="documentStatusTone"
+          @start-parse="startParse"
+          @retry-parse="retryCurrentJob"
+          @go-publishing="goPublishing"
         />
       </NCard>
     </section>
 
-    <!-- 产物区独立放在底部，避免文档切换时打断详情和任务操作。 -->
     <NCard class="artifacts workspace-section" id="artifacts" aria-label="解析产物" :bordered="false">
       <MarkdownPreview
         :artifacts="artifacts"
@@ -107,9 +325,25 @@ const emit = defineEmits<{
         :downloadable-artifacts="downloadableArtifacts"
         :markdown-preview="markdownPreview"
         :is-loading-artifacts="isLoadingArtifacts"
-        :get-download-url="getDownloadUrl"
+        :get-download-url="artifactDownloadUrl"
         :format-bytes="formatBytes"
       />
     </NCard>
   </div>
 </template>
+
+<style scoped>
+.document-workbench {
+  display: grid;
+  gap: 18px;
+}
+
+.parser-grid :deep(.n-card__content) {
+  display: grid;
+  gap: 16px;
+}
+
+.document-list-stack {
+  min-width: 0;
+}
+</style>

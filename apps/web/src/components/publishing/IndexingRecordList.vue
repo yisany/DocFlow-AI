@@ -81,16 +81,16 @@ const emit = defineEmits<{
 
 <style scoped>
 .publishing-panel {
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
 }
 
 .record-copy {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .record-copy p,
@@ -99,12 +99,13 @@ const emit = defineEmits<{
 }
 
 .record-copy p {
-  color: var(--ink-muted);
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .record-actions {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   justify-items: end;
 }
 
