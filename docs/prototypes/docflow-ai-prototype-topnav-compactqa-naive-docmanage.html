@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DocFlow AI · Naive UI 风格顶部导航原型</title>
+  <style>
+    :root{
+      --bg:#f5f7fa; --panel:#ffffff; --panel2:#fafafc; --line:#e5e7eb; --text:#1f2329; --muted:#86909c;
+      --brand:#18a058; --brand-2:#2080f0; --brand-soft:#eaf8ef; --green:#18a058; --green-soft:#edf8f2;
+      --orange:#f59e0b; --orange-soft:#fff7e6; --red:#d03050; --red-soft:#fff1f3; --purple:#7c3aed; --purple-soft:#f4efff;
+      --shadow:0 10px 32px rgba(31,35,41,.07); --radius:16px; --radius2:10px; --max:1320px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;color:var(--text)}
+    .app-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .header-inner{max-width:var(--max);margin:0 auto;height:66px;padding:0 24px;display:flex;align-items:center;gap:20px}
+    .brand{display:flex;align-items:center;gap:12px;min-width:210px}.logo-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;box-shadow:0 8px 18px rgba(24,160,88,.22)}
+    .brand h1{font-size:18px;margin:0;letter-spacing:.1px}.brand p{font-size:12px;margin:3px 0 0;color:var(--muted)}
+    .top-nav{flex:1;display:flex;justify-content:center;gap:4px}.top-nav button{appearance:none;border:0;background:transparent;border-radius:8px;padding:9px 14px;font-size:14px;color:#4e5969;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}.top-nav button:hover{background:#f7f9fc;color:var(--text)}.top-nav button.active{background:var(--green-soft);color:var(--brand);font-weight:650;box-shadow:none}.top-nav .dot{width:6px;height:6px;border-radius:50%;background:#c9cdd4}.top-nav button.active .dot{background:var(--brand)}
+    .header-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;min-width:230px}.pill{padding:7px 11px;border:1px solid var(--line);background:white;border-radius:999px;font-size:12px;color:var(--muted)}
+    .main{max-width:var(--max);margin:0 auto;padding:24px 28px 48px}.page-title{height:auto;min-height:74px;display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px}.eyebrow{font-size:13px;color:var(--muted);margin-bottom:6px}.page-title h2{font-size:28px;line-height:1.2;margin:0}.page-title p{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.55}.page-title .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .page{display:none}.page.active{display:block}.grid{display:grid;gap:18px}.grid.cols4{grid-template-columns:repeat(4,1fr)}.grid.cols3{grid-template-columns:repeat(3,1fr)}.grid.cols2{grid-template-columns:1.18fr .82fr}.grid.parser{grid-template-columns:310px 1fr}.grid.qa{grid-template-columns:260px 1fr}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}.card-hd{padding:18px 20px 0;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.card-hd h3{margin:0;font-size:16px}.card-hd p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.5}.card-bd{padding:18px 20px 20px}.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px;font-size:14px;color:var(--text);cursor:pointer;white-space:nowrap;transition:.15s}.btn:hover{border-color:#36ad6a;color:#18a058;box-shadow:none}.btn.primary{background:var(--brand);border-color:var(--brand);color:white}.btn.primary:hover{background:#36ad6a;border-color:#36ad6a;color:#fff}.btn.ghost{background:var(--green-soft);color:var(--brand);border-color:#b8e6ca}.btn.danger{background:var(--red-soft);color:var(--red);border-color:#ffd8df}.btn[disabled]{opacity:.45;cursor:not-allowed}.stat{padding:18px}.stat .label{font-size:13px;color:var(--muted)}.stat .num{font-size:32px;font-weight:850;margin-top:8px}.stat .hint{font-size:12px;margin-top:8px;color:var(--muted)}.stat.blue{background:linear-gradient(180deg,#fff,#f2f7ff)}.stat.green{background:linear-gradient(180deg,#fff,#f0fff7)}.stat.orange{background:linear-gradient(180deg,#fff,#fff8ed)}.stat.red{background:linear-gradient(180deg,#fff,#fff4f5)}
+    .process-card{background:linear-gradient(135deg,#0f172a,#21304e);color:#fff}.process-card .card-hd p{color:#c7d4ee}.stepper{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.step{position:relative;padding:14px 10px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.06);min-height:92px}.step .idx{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#dbeafe;color:#2563eb;font-weight:800;font-size:12px}.step h4{margin:12px 0 3px;font-size:14px;color:#fff}.step p{margin:0;color:#c7d4ee;font-size:12px;line-height:1.4}.step.done .idx{background:var(--green-soft);color:var(--green)}.step.warn .idx{background:var(--orange-soft);color:var(--orange)}.step.fail .idx{background:var(--red-soft);color:var(--red)}
+    table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;border:1px solid #eef0f4;border-radius:10px;overflow:hidden}th{text-align:left;color:var(--muted);font-weight:650;background:#fafbfc;border-bottom:1px solid #eef0f4;padding:10px 12px}td{border-bottom:1px solid #eef0f4;padding:11px 12px;vertical-align:middle}tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:12px;border:1px solid transparent;white-space:nowrap}.tag.todo{background:#f2f4f7;color:#475467}.tag.processing{background:var(--brand-soft);color:var(--brand);border-color:#d5e5ff}.tag.success{background:var(--green-soft);color:var(--green)}.tag.warn{background:var(--orange-soft);color:#b76b00}.tag.fail{background:var(--red-soft);color:var(--red)}.tag.purple{background:var(--purple-soft);color:var(--purple)}
+    .doc-list{display:flex;flex-direction:column;gap:10px}.doc-item{padding:13px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}.doc-item.active{border-color:#b8d1ff;box-shadow:0 0 0 3px #ecf4ff}.doc-item h4{margin:0 0 7px;font-size:14px}.doc-item p{margin:0;color:var(--muted);font-size:12px}.upload{border:1.5px dashed #bdd2f7;border-radius:16px;background:#f6f9ff;padding:22px;text-align:center}.upload .icon{font-size:34px}.upload h4{margin:10px 0 5px}.upload p{margin:0;color:var(--muted);font-size:12px}.progress{height:8px;background:#edf1f7;border-radius:999px;overflow:hidden}.bar{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2));border-radius:999px}.detail-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.meta .box{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}.meta .box span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.meta .box b{font-size:14px}.preview{background:#0f172a;color:#e5e7eb;border-radius:14px;padding:16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.7;min-height:250px;white-space:pre-wrap}.split{display:grid;grid-template-columns:1fr 360px;gap:16px}.timeline{display:flex;flex-direction:column;gap:12px}.event{display:grid;grid-template-columns:24px 1fr;gap:10px}.event .node{width:10px;height:10px;border-radius:50%;background:var(--brand);margin:5px auto}.event p{margin:0;color:var(--muted);font-size:12px}.event b{font-size:13px}.drawer{background:#fbfcff;border:1px solid var(--line);border-radius:16px;padding:14px}.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13px}.kv span{color:var(--muted)}.session{padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px}.session.active{border-color:#b8d1ff;background:#f5f9ff}.session b{font-size:13px}.session p{margin:3px 0 0;color:var(--muted);font-size:11px;line-height:1.45}.chat{height:660px;display:flex;flex-direction:column}.messages{flex:1;overflow:auto;padding:12px;background:#f7f9fb;border-radius:14px;border:1px solid #eef0f4}.msg{display:flex;margin-bottom:8px}.msg.user{justify-content:flex-end}.bubble{max-width:82%;padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.52}.user .bubble{background:var(--brand);color:#fff;border-bottom-right-radius:4px}.assistant .bubble{background:#fff;border:1px solid #eef0f4;border-bottom-left-radius:4px}.refs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:8px}.ref{border:1px solid #cfe5ff;background:#f5f9ff;border-radius:9px;padding:7px 8px;font-size:11.5px;line-height:1.45;color:#4e5969}.ref b{display:block;color:#1f2937;margin-bottom:4px}.composer{display:flex;gap:8px;margin-top:10px}.composer input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13px}.empty{border:1px dashed var(--line);border-radius:16px;background:#fbfcff;padding:28px;text-align:center;color:var(--muted)}.action-list{display:flex;flex-direction:column;gap:12px}.action{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:13px;background:#fff}.action b{font-size:14px}.action span{display:block;color:var(--muted);font-size:12px;margin-top:4px}.notice{padding:12px 14px;border-radius:14px;border:1px solid #ffe2a8;background:#fff8ea;color:#8a5800;font-size:13px;line-height:1.6}.component-map{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.component-map span{font-size:11px;color:var(--muted);border:1px solid #eef0f4;border-radius:999px;padding:3px 7px;background:#fff}.footer-note{margin-top:18px;color:#98a2b3;font-size:12px;text-align:right}
+    .mobile-menu{display:none}
+
+    .doc-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .doc-toolbar .left,.doc-toolbar .right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .filter-input{height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 12px;font-size:13px;color:var(--text);min-width:240px}
+    .filter-input:focus{outline:0;border-color:#36ad6a;box-shadow:0 0 0 2px rgba(24,160,88,.12)}
+    .select-like{height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+    .batch-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #b8e6ca;background:#f7fcf9;border-radius:12px;padding:10px 12px;margin-bottom:14px;color:#167744;font-size:13px}
+    .batch-bar b{color:var(--brand)}
+    .ops{display:flex;gap:6px;flex-wrap:wrap}
+    .doc-id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#4e5969}
+    .checkbox{width:15px;height:15px;accent-color:var(--brand);vertical-align:middle}
+    .drawer-mask{position:fixed;inset:0;background:rgba(15,23,42,.24);z-index:90;display:none}
+    .drawer-mask.show{display:block}
+    .right-drawer{position:fixed;top:0;right:-520px;width:520px;max-width:calc(100vw - 24px);height:100vh;background:#fff;z-index:100;box-shadow:-18px 0 40px rgba(15,23,42,.16);transition:right .18s ease;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+    .right-drawer.show{right:0}
+    .drawer-hd{height:66px;border-bottom:1px solid var(--line);padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .drawer-hd h3{margin:0;font-size:17px}.drawer-hd p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .drawer-close{border:1px solid var(--line);background:#fff;border-radius:8px;height:32px;width:32px;cursor:pointer;color:var(--muted)}
+    .drawer-bd{padding:18px;overflow:auto;flex:1}
+    .mini-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #eef0f4;border-radius:10px;overflow:hidden;font-size:12px;margin-top:12px}
+    .mini-table th{padding:9px 10px;background:#fafbfc;color:var(--muted);border-bottom:1px solid #eef0f4;text-align:left}
+    .mini-table td{padding:9px 10px;border-bottom:1px solid #eef0f4}
+    .mini-table tr:last-child td{border-bottom:0}
+    .drawer-section{border:1px solid #eef0f4;border-radius:12px;padding:12px;background:#fbfcff;margin-bottom:12px}
+    .drawer-section h4{margin:0 0 8px;font-size:14px}.drawer-section p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+    .link-btn{border:0;background:transparent;color:var(--brand);padding:0;font-size:12px;cursor:pointer}
+
+    @media(max-width:1120px){.header-inner{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 20px}.brand{min-width:auto}.top-nav{order:3;width:100%;overflow:auto;justify-content:flex-start;padding-bottom:4px}.header-actions{min-width:auto;margin-left:auto}.main{padding:20px}.grid.cols4,.grid.cols3,.grid.cols2,.grid.parser,.grid.qa,.split{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(2,1fr)}.meta{grid-template-columns:repeat(2,1fr)}.page-title{flex-direction:column}.page-title .right{justify-content:flex-start}.chat{height:auto}.messages{min-height:420px}}
+    @media(max-width:640px){.header-actions .pill{display:none}.stepper{grid-template-columns:1fr}.meta{grid-template-columns:1fr}.refs{grid-template-columns:1fr}.bubble{max-width:92%}.top-nav button{padding:9px 12px}.card-hd{flex-direction:column}.detail-top{flex-direction:column}.composer{flex-direction:column}}
+  </style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand"><div class="logo-mark">DF</div><div><h1>DocFlow AI</h1><p>文档知识库工作台 · 顶部导航原型</p></div></div>
+    <nav class="top-nav" aria-label="主导航">
+      <button class="active" data-page="overview"><span class="dot"></span>工作台总览</button>
+      <button data-page="documents"><span class="dot"></span>文档管理</button>
+      <button data-page="parse"><span class="dot"></span>文档解析</button>
+      <button data-page="publish"><span class="dot"></span>知识库发布</button>
+      <button data-page="qa"><span class="dot"></span>知识库问答</button>
+    </nav>
+    <div class="header-actions"><span class="pill">默认知识库：kb_default_001</span><button class="btn primary" onclick="setPage('parse')">上传 DOCX</button></div>
+  </div>
+</header>
+<main class="main">
+  <div class="page-title">
+    <div><div class="eyebrow">DocFlow AI / <span id="crumb">工作台总览</span></div><h2 id="page-title">工作台总览</h2><p id="page-desc">从顶部导航进入四个核心工作台，页面主体按“状态判断 → 下一步动作 → 异常处理”组织。</p></div>
+    <div class="right"><span class="tag success">服务正常</span><span class="tag processing">2 个任务处理中</span><button class="btn ghost">刷新状态</button></div>
+  </div>
+
+  <section id="overview" class="page active">
+    <div class="grid cols4">
+      <div class="card stat blue"><div class="label">文档总数</div><div class="num">18</div><div class="hint">已上传 DOCX 文档</div></div>
+      <div class="card stat green"><div class="label">已解析</div><div class="num">12</div><div class="hint">可预览 Markdown 产物</div></div>
+      <div class="card stat orange"><div class="label">已入库</div><div class="num">9</div><div class="hint">可用于知识库问答</div></div>
+      <div class="card stat red"><div class="label">异常任务</div><div class="num">3</div><div class="hint">解析失败 1 · 入库失败 2</div></div>
+    </div>
+    <div class="card process-card" style="margin-top:18px"><div class="card-hd"><div><h3>文档知识库主流程</h3><p>顶部导航保留全局切换，流程卡片帮助用户理解当前阶段与下一步。</p></div><button class="btn primary" onclick="setPage('parse')">从上传开始</button></div><div class="card-bd"><div class="stepper">
+      <div class="step done"><div class="idx">1</div><h4>上传</h4><p>选择 DOCX 文件</p></div>
+      <div class="step done"><div class="idx">2</div><h4>解析</h4><p>生成 Markdown</p></div>
+      <div class="step warn"><div class="idx">3</div><h4>预览</h4><p>确认产物可用</p></div>
+      <div class="step warn"><div class="idx">4</div><h4>入库</h4><p>提交 RAGFlow</p></div>
+      <div class="step"><div class="idx">5</div><h4>问答</h4><p>创建会话提问</p></div>
+      <div class="step fail"><div class="idx">!</div><h4>引用追溯</h4><p>识别答案来源</p></div>
+    </div></div></div>
+    <div class="grid cols2" style="margin-top:18px">
+      <div class="card"><div class="card-hd"><div><h3>最近文档</h3><p>不同状态直接给出下一步动作。</p></div><button class="btn" onclick="setPage('parse')">查看全部</button></div><div class="card-bd"><table><thead><tr><th>文档</th><th>状态</th><th>更新时间</th><th>下一步</th></tr></thead><tbody>
+        <tr><td>MDU-006 螺旋风管安装.docx</td><td><span class="tag success">解析完成</span></td><td>今天 10:21</td><td><button class="btn ghost" onclick="setPage('publish')">提交入库</button></td></tr>
+        <tr><td>项目施工组织方案.docx</td><td><span class="tag processing">入库中</span></td><td>18 分钟前</td><td><button class="btn" onclick="setPage('publish')">查看进度</button></td></tr>
+        <tr><td>玻璃钢风管施工工艺.docx</td><td><span class="tag fail">解析失败</span></td><td>34 分钟前</td><td><button class="btn danger" onclick="setPage('parse')">处理失败</button></td></tr>
+        <tr><td>质量验收规范.docx</td><td><span class="tag purple">入库完成</span></td><td>今天 09:20</td><td><button class="btn primary" onclick="setPage('qa')">进入问答</button></td></tr>
+      </tbody></table></div></div>
+      <div class="card"><div class="card-hd"><div><h3>待办引导</h3><p>总览页仍承担统一入口与异常定位。</p></div></div><div class="card-bd action-list">
+        <div class="action"><div><b>有 4 个文档可发布</b><span>解析完成但尚未提交知识库</span></div><button class="btn primary" onclick="setPage('publish')">去发布</button></div>
+        <div class="action"><div><b>有 2 个入库任务失败</b><span>可查看失败原因并重试</span></div><button class="btn danger" onclick="setPage('publish')">处理</button></div>
+        <div class="action"><div><b>已入库内容可问答</b><span>创建会话后即可提问并查看引用</span></div><button class="btn ghost" onclick="setPage('qa')">去问答</button></div>
+        <div class="notice">顶部导航适合当前四页范围：入口稳定、页面切换成本低，也能让“上传 DOCX”作为全局主操作常驻右上角。</div>
+      </div></div>
+    </div>
+  </section>
+
+
+  <section id="documents" class="page">
+    <div class="grid cols4">
+      <div class="card stat blue"><div class="label">文档总数</div><div class="num">26</div><div class="hint">统一管理上传、解析、入库链路</div></div>
+      <div class="card stat green"><div class="label">可解析</div><div class="num">6</div><div class="hint">已上传，尚未完成解析</div></div>
+      <div class="card stat orange"><div class="label">待入库</div><div class="num">4</div><div class="hint">解析完成，尚未提交知识库</div></div>
+      <div class="card stat red"><div class="label">异常文档</div><div class="num">3</div><div class="hint">解析失败 1 · 入库失败 2</div></div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="card-hd">
+        <div>
+          <h3>文档管理列表</h3>
+          <p>统一承载上传文档、解析文档、入库文档；支持勾选后执行解析、入库或一键操作。</p>
+        </div>
+      </div>
+      <div class="card-bd">
+        <div class="doc-toolbar">
+          <div class="left">
+            <input class="filter-input" value="搜索文档 ID / 文档名称" />
+            <span class="select-like">文档状态：全部 ▾</span>
+            <span class="select-like">解析状态：全部 ▾</span>
+            <span class="select-like">入库状态：全部 ▾</span>
+          </div>
+          <div class="right">
+            <button class="btn">上传文件</button>
+            <button class="btn ghost">解析文件</button>
+            <button class="btn ghost">入库文件</button>
+            <button class="btn primary">一键操作</button>
+          </div>
+        </div>
+
+        <div class="batch-bar">
+          <div>已勾选 <b>3</b> 个文档，可批量执行解析、入库或一键完成上传后处理链路。</div>
+          <div class="ops"><button class="btn ghost">批量解析</button><button class="btn ghost">批量入库</button><button class="btn primary">一键操作</button></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px"><input class="checkbox" type="checkbox" checked /></th>
+              <th>文档 ID</th>
+              <th>文档名称</th>
+              <th>文档状态</th>
+              <th>解析状态</th>
+              <th>入库状态</th>
+              <th>创建时间</th>
+              <th style="width:260px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input class="checkbox" type="checkbox" checked /></td>
+              <td><span class="doc-id">doc_1027</span></td>
+              <td>MDU-006 螺旋风管安装.docx</td>
+              <td><span class="tag success">有效</span></td>
+              <td><span class="tag success">解析完成</span></td>
+              <td><span class="tag warn">待入库</span></td>
+              <td>2026-06-25 10:21</td>
+              <td><div class="ops"><button class="btn" onclick="openDrawer('versions')">版本管理</button><button class="btn" onclick="openDrawer('parse')">解析记录</button><button class="btn" onclick="openDrawer('index')">入库状态</button></div></td>
+            </tr>
+            <tr>
+              <td><input class="checkbox" type="checkbox" checked /></td>
+              <td><span class="doc-id">doc_1028</span></td>
+              <td>玻璃钢风管施工工艺.docx</td>
+              <td><span class="tag success">有效</span></td>
+              <td><span class="tag fail">解析失败</span></td>
+              <td><span class="tag todo">未入库</span></td>
+              <td>2026-06-25 09:48</td>
+              <td><div class="ops"><button class="btn" onclick="openDrawer('versions')">版本管理</button><button class="btn danger" onclick="openDrawer('parse')">解析记录</button><button class="btn" onclick="openDrawer('index')">入库状态</button></div></td>
+            </tr>
+            <tr>
+              <td><input class="checkbox" type="checkbox" checked /></td>
+              <td><span class="doc-id">doc_1029</span></td>
+              <td>质量验收规范.docx</td>
+              <td><span class="tag success">有效</span></td>
+              <td><span class="tag success">解析完成</span></td>
+              <td><span class="tag success">入库完成</span></td>
+              <td>2026-06-25 09:20</td>
+              <td><div class="ops"><button class="btn" onclick="openDrawer('versions')">版本管理</button><button class="btn" onclick="openDrawer('parse')">解析记录</button><button class="btn ghost" onclick="openDrawer('index')">入库状态</button></div></td>
+            </tr>
+            <tr>
+              <td><input class="checkbox" type="checkbox" /></td>
+              <td><span class="doc-id">doc_1030</span></td>
+              <td>项目施工组织方案.docx</td>
+              <td><span class="tag success">有效</span></td>
+              <td><span class="tag processing">解析中</span></td>
+              <td><span class="tag todo">未入库</span></td>
+              <td>2026-06-25 08:56</td>
+              <td><div class="ops"><button class="btn" onclick="openDrawer('versions')">版本管理</button><button class="btn" onclick="openDrawer('parse')">解析记录</button><button class="btn" onclick="openDrawer('index')">入库状态</button></div></td>
+            </tr>
+            <tr>
+              <td><input class="checkbox" type="checkbox" /></td>
+              <td><span class="doc-id">doc_1031</span></td>
+              <td>施工安全交底.docx</td>
+              <td><span class="tag success">有效</span></td>
+              <td><span class="tag success">解析完成</span></td>
+              <td><span class="tag fail">入库失败</span></td>
+              <td>2026-06-24 17:18</td>
+              <td><div class="ops"><button class="btn" onclick="openDrawer('versions')">版本管理</button><button class="btn" onclick="openDrawer('parse')">解析记录</button><button class="btn danger" onclick="openDrawer('index')">入库状态</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="notice" style="margin-top:14px">
+          Naive UI 实现建议：列表使用 NDataTable + selection，右侧详情使用 NDrawer；版本管理读取 document_versions，解析记录读取 parse_jobs / parse_artifacts，入库状态读取 indexing_records。
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="parse" class="page">
+    <div class="grid parser">
+      <div class="card"><div class="card-hd"><div><h3>文档列表</h3><p>单文档处理，不做批量能力。</p></div></div><div class="card-bd">
+        <div class="upload"><div class="icon">⬆️</div><h4>上传 DOCX 文档</h4><p>拖拽文件到此处，或点击选择文件</p><button class="btn primary" style="margin-top:14px">选择 DOCX</button></div>
+        <div class="doc-list" style="margin-top:16px">
+          <div class="doc-item active"><h4>MDU-006 螺旋风管安装.docx</h4><p>2.4MB · v1 · <span class="tag success">解析完成</span></p></div>
+          <div class="doc-item"><h4>玻璃钢风管施工工艺.docx</h4><p>1.8MB · v1 · <span class="tag fail">解析失败</span></p></div>
+          <div class="doc-item"><h4>质量验收规范.docx</h4><p>3.2MB · v2 · <span class="tag todo">待解析</span></p></div>
+          <div class="doc-item"><h4>项目施工组织方案.docx</h4><p>5.6MB · v1 · <span class="tag processing">解析中</span></p></div>
+        </div>
+      </div></div>
+      <div class="grid">
+        <div class="card"><div class="card-hd"><div><h3>文档详情与解析进度</h3><p>用户选中文档后展示基础信息、任务状态与可执行动作。</p></div><div><button class="btn">重新解析</button> <button class="btn primary" onclick="setPage('publish')">去发布中心</button></div></div><div class="card-bd">
+          <div class="detail-top"><div><span class="tag success">解析完成</span><h2 style="margin:12px 0 0;font-size:22px">MDU-006 螺旋风管安装.docx</h2><p style="color:var(--muted);margin:8px 0 0">Markdown 产物已生成，可预览、下载或提交入库。</p></div><div style="min-width:220px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px"><span>解析进度</span><b>100%</b></div><div class="progress"><div class="bar" style="width:100%"></div></div></div></div>
+          <div class="meta"><div class="box"><span>文件大小</span><b>2.4 MB</b></div><div class="box"><span>版本信息</span><b>v1</b></div><div class="box"><span>解析任务</span><b>parse_1027</b></div><div class="box"><span>更新时间</span><b>今天 10:21</b></div></div>
+        </div></div>
+        <div class="split">
+          <div class="card"><div class="card-hd"><div><h3>Markdown 产物预览</h3><p>展示结构化标题、表格和图片引用说明，当前不支持在线编辑。</p></div><button class="btn">下载产物 ZIP</button></div><div class="card-bd"><div class="preview"># 螺旋风管安装施工方案
+
+## 1. 施工准备
+- 核对风管规格、法兰连接件、支吊架材料。
+- 检查安装位置、标高与预留洞口。
+
+## 2. 安装流程
+### 2.1 支吊架安装
+根据设计标高放线，支吊架间距符合规范要求。
+
+### 2.2 风管连接
+法兰连接应严密，垫片连续完整，螺栓方向一致。
+
+> 产物包含 README.md、assets/ 图片目录、kb.md 入库文件。</div></div></div>
+          <div class="card"><div class="card-hd"><div><h3>状态说明</h3><p>失败态给出明确原因和重试入口。</p></div></div><div class="card-bd timeline">
+            <div class="event"><div class="node"></div><div><b>上传完成</b><p>文件已校验为 DOCX 格式。</p></div></div>
+            <div class="event"><div class="node"></div><div><b>解析完成</b><p>生成 Markdown 与资源包。</p></div></div>
+            <div class="event"><div class="node" style="background:var(--orange)"></div><div><b>待发布</b><p>该文档尚未进入 RAGFlow 知识库。</p></div></div>
+            <div class="empty">解析失败示例：展示错误摘要、日志标识、重试按钮，并提示用户是否需要重新上传。</div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="publish" class="page">
+    <div class="grid cols4">
+      <div class="card stat blue"><div class="label">可发布</div><div class="num">4</div><div class="hint">解析完成且未入库</div></div>
+      <div class="card stat orange"><div class="label">入库中</div><div class="num">2</div><div class="hint">等待 RAGFlow 处理</div></div>
+      <div class="card stat green"><div class="label">已发布</div><div class="num">12</div><div class="hint">可用于知识库问答</div></div>
+      <div class="card stat red"><div class="label">失败任务</div><div class="num">2</div><div class="hint">可重试或同步状态</div></div>
+    </div>
+    <div class="grid cols2" style="margin-top:18px">
+      <div class="card"><div class="card-hd"><div><h3>可发布文档</h3><p>仅展示已解析完成且具备入库条件的文档。</p></div><button class="btn primary">提交选中文档入库</button></div><div class="card-bd"><table><thead><tr><th>文档</th><th>解析产物</th><th>状态</th><th>操作</th></tr></thead><tbody>
+        <tr><td>MDU-006 螺旋风管安装.docx</td><td>kb.md · 142KB</td><td><span class="tag warn">待入库</span></td><td><button class="btn primary">提交入库</button></td></tr>
+        <tr><td>施工安全交底.docx</td><td>kb.md · 96KB</td><td><span class="tag warn">待入库</span></td><td><button class="btn primary">提交入库</button></td></tr>
+        <tr><td>玻璃钢风管施工工艺.docx</td><td>-</td><td><span class="tag fail">解析失败</span></td><td><button class="btn" onclick="setPage('parse')">回到解析</button></td></tr>
+      </tbody></table></div></div>
+      <div class="card"><div class="card-hd"><div><h3>任务详情</h3><p>用于解释远端状态、错误信息和更新时间。</p></div><button class="btn">同步状态</button></div><div class="card-bd"><div class="drawer">
+        <div class="kv"><span>知识库标识</span><b>kb_default_001</b><span>远端文档 ID</span><b>rag_doc_78af</b><span>外部状态</span><b>RUNNING</b><span>当前状态</span><b><span class="tag processing">入库中</span></b><span>错误信息</span><b>-</b><span>更新时间</span><b>今天 10:36:12</b></div>
+      </div><div class="notice" style="margin-top:14px">当外部状态滞后时，优先提供“同步状态”；当入库失败时，展示失败原因并提供“重试入库”。</div></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><div class="card-hd"><div><h3>入库记录</h3><p>支持用户定位入库过程中的异常任务。</p></div><button class="btn ghost" onclick="setPage('qa')">进入问答工作台</button></div><div class="card-bd"><table><thead><tr><th>文档</th><th>知识库</th><th>远端文档</th><th>外部状态</th><th>当前状态</th><th>错误信息</th><th>更新时间</th><th>操作</th></tr></thead><tbody>
+      <tr><td>项目施工组织方案.docx</td><td>default</td><td>rag_doc_49bc</td><td>RUNNING</td><td><span class="tag processing">入库中</span></td><td>-</td><td>10:42</td><td><button class="btn">查看详情</button></td></tr>
+      <tr><td>质量验收规范.docx</td><td>default</td><td>rag_doc_1c77</td><td>DONE</td><td><span class="tag success">入库完成</span></td><td>-</td><td>09:20</td><td><button class="btn primary" onclick="setPage('qa')">去问答</button></td></tr>
+      <tr><td>玻璃钢风管施工工艺.docx</td><td>default</td><td>-</td><td>FAILED</td><td><span class="tag fail">入库失败</span></td><td>RAGFlow API 超时</td><td>昨天 17:18</td><td><button class="btn danger">重试</button></td></tr>
+    </tbody></table></div></div>
+  </section>
+
+  <section id="qa" class="page">
+    <div class="grid qa">
+      <div class="card"><div class="card-hd"><div><h3>会话列表</h3><p>创建或选择会话后提问。</p></div><button class="btn primary">新建</button></div><div class="card-bd" style="padding-top:14px;padding-bottom:14px">
+        <div class="session active"><b>螺旋风管安装咨询</b><p>最近问题：螺旋风管如何安装？</p></div>
+        <div class="session"><b>质量验收规范</b><p>最近问题：验收时看哪些指标？</p></div>
+        <div class="session"><b>施工方案整理</b><p>最近问题：帮我总结施工流程。</p></div>
+        <div class="empty" style="margin-top:16px">无会话时：展示“新建会话”引导，不显示空白聊天区。</div>
+      </div></div>
+      <div class="card chat"><div class="card-hd"><div><h3>问答区域</h3><p>紧凑视图，缩小消息留白，方便展示更多历史对话与引用。</p></div><span class="tag success">已连接知识库</span></div><div class="card-bd" style="display:flex;flex-direction:column;flex:1;min-height:0;padding-top:14px;padding-bottom:14px">
+        <div class="messages">
+          <div class="msg user"><div class="bubble">螺旋风管如何安装？</div></div>
+          <div class="msg assistant"><div class="bubble"><b>回答</b><br/>螺旋风管安装可按“施工准备 → 支吊架定位 → 风管连接 → 密封检查 → 成品保护”的顺序执行。重点关注支吊架间距、法兰连接严密性、垫片连续性以及安装完成后的漏风检查。
+            <div class="refs"><div class="ref"><b>引用 1 · MDU-006 螺旋风管安装</b>章节：2.1 支吊架安装<br/>片段：根据设计标高放线，支吊架间距符合规范要求。</div><div class="ref"><b>引用 2 · MDU-006 螺旋风管安装</b>章节：2.2 风管连接<br/>片段：法兰连接应严密，垫片连续完整。</div></div>
+          </div></div>
+          <div class="msg user"><div class="bubble">安装完成后还要检查什么？</div></div>
+          <div class="msg assistant"><div class="bubble">安装完成后建议进行连接严密性、漏风情况、支吊架牢固度和成品保护检查，并记录关键验收项。</div></div>
+          <div class="msg user"><div class="bubble">回答没有引用时怎么办？</div></div>
+          <div class="msg assistant"><div class="bubble"><span class="tag warn">无引用提示</span><br/>当前回答未返回引用来源。建议重新提问，或检查该问题是否超出已入库文档范围。</div></div>
+        </div>
+        <div class="composer"><input value="输入问题，例如：风管安装前需要准备哪些材料？"/><button class="btn primary">发送</button></div>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="drawer-mask" id="drawer-mask" onclick="closeDrawer()"></div>
+  <aside class="right-drawer" id="right-drawer" aria-label="文档详情抽屉">
+    <div class="drawer-hd">
+      <div>
+        <h3 id="drawer-title">版本管理</h3>
+        <p id="drawer-subtitle">document_versions · doc_1027</p>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()">×</button>
+    </div>
+    <div class="drawer-bd" id="drawer-body"></div>
+  </aside>
+
+  <div class="footer-note">Prototype v0.4 · Naive UI 风格版 · 顶部导航 · 新增文档管理 · 紧凑问答区 · 可用于 Codex 前端实现拆解</div>
+</main>
+<script>
+  const config={
+    overview:{title:'工作台总览',desc:'从顶部导航进入四个核心工作台，页面主体按“状态判断 → 下一步动作 → 异常处理”组织。'},
+    documents:{title:'文档管理',desc:'统一管理文档上传、解析和入库链路，支持勾选文档后批量执行解析、入库或一键操作。'},
+    parse:{title:'文档解析工作台',desc:'承载单个 DOCX 从上传、解析、预览到发布引导的完整过程。'},
+    publish:{title:'知识库发布中心',desc:'展示可发布文档、入库状态、远端任务详情、失败原因与重试入口。'},
+    qa:{title:'知识库问答工作台',desc:'创建或切换会话，发起提问，并在答案旁展示引用来源与证据片段。'}
+  };
+
+  const drawerContents={
+    versions:{
+      title:'版本管理',
+      subtitle:'document_versions · doc_1027',
+      body:`<div class="drawer-section"><h4>当前文档</h4><p>MDU-006 螺旋风管安装.docx<br/>文档 ID：doc_1027<br/>当前版本：v3 · 已启用</p></div>
+      <table class="mini-table"><thead><tr><th>版本</th><th>文件名</th><th>状态</th><th>创建时间</th></tr></thead><tbody>
+      <tr><td>v3</td><td>MDU-006 螺旋风管安装.docx</td><td><span class="tag success">当前</span></td><td>2026-06-25 10:21</td></tr>
+      <tr><td>v2</td><td>MDU-006 螺旋风管安装_修订.docx</td><td><span class="tag todo">历史</span></td><td>2026-06-24 15:03</td></tr>
+      <tr><td>v1</td><td>MDU-006 螺旋风管安装.docx</td><td><span class="tag todo">历史</span></td><td>2026-06-23 11:46</td></tr>
+      </tbody></table>
+      <div class="notice" style="margin-top:12px">交互建议：支持查看版本详情、设置当前版本、下载历史版本；本阶段只展示，不做版本对比。</div>`
+    },
+    parse:{
+      title:'解析记录',
+      subtitle:'parse_jobs / parse_artifacts · doc_1027',
+      body:`<div class="drawer-section"><h4>最近解析任务</h4><p>任务 ID：parse_1027<br/>状态：解析完成<br/>耗时：42s<br/>产物：README.md、kb.md、assets.zip</p></div>
+      <table class="mini-table"><thead><tr><th>任务 ID</th><th>状态</th><th>产物</th><th>更新时间</th></tr></thead><tbody>
+      <tr><td>parse_1027</td><td><span class="tag success">完成</span></td><td><button class="link-btn">查看 artifacts</button></td><td>10:21</td></tr>
+      <tr><td>parse_1019</td><td><span class="tag fail">失败</span></td><td>-</td><td>昨天 17:18</td></tr>
+      </tbody></table>
+      <div class="drawer-section" style="margin-top:12px"><h4>parse_artifacts</h4><p>README.md · 118KB<br/>kb.md · 142KB<br/>assets.zip · 2.1MB</p></div>`
+    },
+    index:{
+      title:'入库状态',
+      subtitle:'indexing_records · doc_1027',
+      body:`<div class="drawer-section"><h4>当前入库状态</h4><p>知识库：default<br/>远端文档 ID：rag_doc_78af<br/>外部状态：RUNNING<br/>当前状态：待入库 / 入库中 / 入库完成 / 入库失败</p></div>
+      <table class="mini-table"><thead><tr><th>记录 ID</th><th>远端状态</th><th>当前状态</th><th>更新时间</th></tr></thead><tbody>
+      <tr><td>idx_8801</td><td>RUNNING</td><td><span class="tag processing">入库中</span></td><td>10:36</td></tr>
+      <tr><td>idx_8755</td><td>FAILED</td><td><span class="tag fail">入库失败</span></td><td>昨天 17:18</td></tr>
+      </tbody></table>
+      <div class="notice" style="margin-top:12px">交互建议：外部状态滞后时展示“同步状态”；失败时展示错误信息和“重试入库”。</div>`
+    }
+  };
+  function openDrawer(type){
+    const item=drawerContents[type]||drawerContents.versions;
+    document.getElementById('drawer-title').textContent=item.title;
+    document.getElementById('drawer-subtitle').textContent=item.subtitle;
+    document.getElementById('drawer-body').innerHTML=item.body;
+    document.getElementById('drawer-mask').classList.add('show');
+    document.getElementById('right-drawer').classList.add('show');
+  }
+  function closeDrawer(){
+    document.getElementById('drawer-mask').classList.remove('show');
+    document.getElementById('right-drawer').classList.remove('show');
+  }
+
+  function setPage(id){
+    closeDrawer();
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.top-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+    document.getElementById('page-title').textContent=config[id].title;
+    document.getElementById('crumb').textContent=config[id].title;
+    document.getElementById('page-desc').textContent=config[id].desc;
+    window.location.hash=id;
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  document.querySelectorAll('.top-nav button').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)));
+  const hash=window.location.hash.replace('#',''); if(config[hash]) setPage(hash);
+</script>
+</body>
+</html>

@@ -12,4 +12,6 @@ storage/*
 !storage/.gitkeep
 .idea/
 .vscode/
+.agents/
+.claude/
 

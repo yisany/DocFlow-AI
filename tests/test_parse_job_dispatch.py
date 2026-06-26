@@ -35,7 +35,7 @@ def test_create_parse_job_marks_job_failed_when_enqueue_fails() -> None:
 
     with session_factory() as session:
         job = session.query(ParseJob).one()
-        assert job.status == JobStatus.FAILED
+        assert job.status == JobStatus.FAIL
         assert job.error_message == "RuntimeError: broker unavailable"
 
 

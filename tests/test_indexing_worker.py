@@ -59,7 +59,7 @@ def test_process_document_indexing_uploads_markdown_and_saves_remote_id(tmp_path
         client=client,
     )
 
-    assert record.status == IndexingStatus.PARSING
+    assert record.status == IndexingStatus.RUNNING
     assert record.ragflow_dataset_id == "dataset-1"
     assert record.ragflow_document_id == "doc-1"
     assert record.external_status == "YELLOW"
@@ -84,7 +84,7 @@ def test_process_document_indexing_marks_failed_on_remote_error(tmp_path: Path) 
         client=FakeRagflowClient(fail_upload=True),
     )
 
-    assert record.status == IndexingStatus.FAILED
+    assert record.status == IndexingStatus.FAIL
     assert record.error_message == "remote unavailable"
     assert "dataset-1" not in (record.error_message or "")
 
@@ -101,7 +101,7 @@ def test_sync_indexing_record_updates_ready_status(tmp_path: Path) -> None:
         client=FakeRagflowClient(remote_status="GREEN"),
     )
 
-    assert record.status == IndexingStatus.READY
+    assert record.status == IndexingStatus.DONE
     assert record.external_status == "GREEN"
     assert record.external_status_snapshot["progress"] == 1.0
     assert record.error_message is None
@@ -119,7 +119,7 @@ def test_sync_indexing_record_updates_failed_status(tmp_path: Path) -> None:
         client=FakeRagflowClient(remote_status="RED"),
     )
 
-    assert record.status == IndexingStatus.FAILED
+    assert record.status == IndexingStatus.FAIL
     assert record.error_message == "RAGFlow document failed"
 
 
@@ -135,7 +135,7 @@ def test_sync_indexing_record_sets_error_for_fail_status(tmp_path: Path) -> None
         client=FakeRagflowClient(remote_status="FAIL"),
     )
 
-    assert record.status == IndexingStatus.FAILED
+    assert record.status == IndexingStatus.FAIL
     assert record.error_message == "RAGFlow document failed"
 
 
@@ -156,14 +156,14 @@ def test_sync_indexing_record_requires_remote_document_id(tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     ("remote_status", "expected"),
     [
-        ("GREEN", IndexingStatus.READY),
-        ("DONE", IndexingStatus.READY),
-        ("RED", IndexingStatus.FAILED),
-        ("FAIL", IndexingStatus.FAILED),
-        ("YELLOW", IndexingStatus.INDEXING),
-        ("RUNNING", IndexingStatus.INDEXING),
-        ("UNSTART", IndexingStatus.INDEXING),
-        ("UNKNOWN", IndexingStatus.INDEXING),
+        ("GREEN", IndexingStatus.DONE),
+        ("DONE", IndexingStatus.DONE),
+        ("RED", IndexingStatus.FAIL),
+        ("FAIL", IndexingStatus.FAIL),
+        ("YELLOW", IndexingStatus.RUNNING),
+        ("RUNNING", IndexingStatus.RUNNING),
+        ("UNSTART", IndexingStatus.RUNNING),
+        ("UNKNOWN", IndexingStatus.RUNNING),
     ],
 )
 def test_status_from_remote_document(remote_status: str, expected: IndexingStatus) -> None:
@@ -179,7 +179,7 @@ def test_schedule_follow_up_indexing_sync_for_active_record(monkeypatch) -> None
     monkeypatch.setattr(sync_indexing_record_task, "apply_async", fake_apply_async)
     record = IndexingRecord(
         id="record-1",
-        status=IndexingStatus.INDEXING,
+        status=IndexingStatus.RUNNING,
         ragflow_document_id="doc-1",
     )
 
@@ -188,7 +188,7 @@ def test_schedule_follow_up_indexing_sync_for_active_record(monkeypatch) -> None
     assert scheduled == [{"args": ["record-1"], "countdown": 7}]
 
 
-@pytest.mark.parametrize("status", [IndexingStatus.READY, IndexingStatus.FAILED])
+@pytest.mark.parametrize("status", [IndexingStatus.DONE, IndexingStatus.FAIL])
 def test_schedule_follow_up_indexing_sync_skips_terminal_records(monkeypatch, status) -> None:
     scheduled: list[dict[str, object]] = []
 
@@ -225,7 +225,7 @@ def seed_parsed_version(session_factory: sessionmaker[Session], storage_root: Pa
             storage_key="documents/manual.docx",
             file_size_bytes=100,
         )
-        job = ParseJob(status=JobStatus.PARSED, progress_percent=100)
+        job = ParseJob(status=JobStatus.DONE, progress_percent=100)
         job.artifacts.append(
             ParseArtifact(
                 artifact_kind=ArtifactKind.MARKDOWN,
@@ -265,7 +265,7 @@ def seed_indexing_record(
             file_size_bytes=100,
         )
         record = IndexingRecord(
-            status=IndexingStatus.PARSING,
+            status=IndexingStatus.RUNNING,
             ragflow_dataset_id="dataset-1",
             ragflow_document_id=ragflow_document_id,
         )

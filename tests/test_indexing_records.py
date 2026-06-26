@@ -18,7 +18,7 @@ def test_document_version_indexing_records_relationship_round_trip() -> None:
             file_size_bytes=100,
         )
         record = IndexingRecord(
-            status=IndexingStatus.PENDING,
+            status=IndexingStatus.UNSTART,
             ragflow_dataset_id="dataset-1",
             ragflow_document_id="ragflow-doc-1",
             external_status="YELLOW",
@@ -31,7 +31,7 @@ def test_document_version_indexing_records_relationship_round_trip() -> None:
 
         loaded = session.scalars(select(DocumentVersion)).one()
 
-        assert loaded.indexing_records[0].status == IndexingStatus.PENDING
+        assert loaded.indexing_records[0].status == IndexingStatus.UNSTART
         assert loaded.indexing_records[0].ragflow_dataset_id == "dataset-1"
         assert loaded.indexing_records[0].ragflow_document_id == "ragflow-doc-1"
         assert loaded.indexing_records[0].external_status_snapshot == {

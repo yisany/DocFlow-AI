@@ -23,7 +23,7 @@ def test_create_parse_job_returns_existing_active_job_without_enqueueing_again()
 
 def test_retry_parse_job_creates_new_job_for_failed_job() -> None:
     session_factory = create_session_factory()
-    _, failed_job_id = seed_document_version_with_job(session_factory, JobStatus.FAILED)
+    _, failed_job_id = seed_document_version_with_job(session_factory, JobStatus.FAIL)
     enqueued: list[str] = []
 
     with session_factory() as session:
@@ -47,7 +47,7 @@ def test_retry_parse_job_reuses_active_retry_job() -> None:
     session_factory = create_session_factory()
     document_version_id, failed_job_id = seed_document_version_with_job(
         session_factory,
-        JobStatus.FAILED,
+        JobStatus.FAIL,
     )
     active_retry_id = seed_parse_job(session_factory, document_version_id, JobStatus.UPLOADED)
     enqueued: list[str] = []

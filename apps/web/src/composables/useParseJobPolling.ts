@@ -2,7 +2,7 @@ import { onBeforeUnmount, ref } from 'vue'
 
 import type { ParseJob } from '../api/types'
 
-const TERMINAL_STATUSES = new Set(['parsed', 'failed'])
+const TERMINAL_STATUSES = new Set(['done', 'fail'])
 
 export function useParseJobPolling(
   fetchJob: (jobId: string) => Promise<ParseJob>,

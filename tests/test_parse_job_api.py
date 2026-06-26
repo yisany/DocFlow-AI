@@ -21,14 +21,14 @@ def test_create_parse_job_api_enqueues_job_id(tmp_path: Path) -> None:
 def test_get_parse_job_returns_status_and_progress(tmp_path: Path) -> None:
     client, session_factory, _ = make_api_client(tmp_path)
     document = seed_document(session_factory)
-    job = seed_parse_job(session_factory, document, JobStatus.FAILED)
+    job = seed_parse_job(session_factory, document, JobStatus.FAIL)
     try:
         response = client.get(f"/api/parse-jobs/{job.id}")
     finally:
         clear_overrides()
 
     assert response.status_code == 200
-    assert response.json()["status"] == "failed"
+    assert response.json()["status"] == "fail"
 
 
 def test_retry_parse_job_rejects_non_failed_job(tmp_path: Path) -> None:

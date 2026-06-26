@@ -15,10 +15,13 @@ export function formatBytes(bytes?: number) {
 export function documentStatusLabel(status?: string) {
   const labels: Record<string, string> = {
     uploaded: '待解析',
+    upload_fail: '上传失败',
     parsing: '解析中',
     parsed: '解析完成',
-    indexed: '入库完成',
-    failed: '解析失败',
+    parse_fail: '解析失败',
+    processing: '入库中',
+    completed: '入库完成',
+    process_fail: '入库失败',
   }
   return labels[status ?? ''] ?? '待处理'
 }
@@ -26,10 +29,13 @@ export function documentStatusLabel(status?: string) {
 export function documentStatusTone(status?: string): Tone {
   const toneMap: Record<string, Tone> = {
     uploaded: 'neutral',
+    upload_fail: 'error',
     parsing: 'info',
     parsed: 'success',
-    indexed: 'success',
-    failed: 'error',
+    parse_fail: 'error',
+    processing: 'info',
+    completed: 'success',
+    process_fail: 'error',
   }
   return toneMap[status ?? ''] ?? 'warning'
 }
@@ -41,31 +47,27 @@ export function documentDisplayStatus(
   if (document === undefined || document === null) {
     return undefined
   }
-  return indexed ? 'indexed' : document.status
+  return indexed ? 'completed' : document.status
 }
 
 export function indexingStatusLabel(status?: string) {
   const labels: Record<string, string> = {
-    pending: '待提交',
-    submitting: '提交中',
-    parsing: '解析中',
-    indexing: '入库中',
-    ready: '入库完成',
-    failed: '入库失败',
-    superseded: '已替换',
+    unstart: '待入库',
+    running: '入库中',
+    cancel: '已取消',
+    done: '入库完成',
+    fail: '入库失败',
   }
   return labels[status ?? ''] ?? '未入库'
 }
 
 export function indexingStatusTone(status?: string): Tone {
   const toneMap: Record<string, Tone> = {
-    pending: 'neutral',
-    submitting: 'info',
-    parsing: 'info',
-    indexing: 'info',
-    ready: 'success',
-    failed: 'error',
-    superseded: 'warning',
+    unstart: 'neutral',
+    running: 'info',
+    cancel: 'warning',
+    done: 'success',
+    fail: 'error',
   }
   return toneMap[status ?? ''] ?? 'warning'
 }
@@ -110,5 +112,5 @@ export function citationKey(messageId: string, citation: ChatCitation) {
 }
 
 export function isIndexingActive(status?: string) {
-  return status === 'pending' || status === 'submitting' || status === 'parsing' || status === 'indexing'
+  return status === 'unstart' || status === 'running'
 }

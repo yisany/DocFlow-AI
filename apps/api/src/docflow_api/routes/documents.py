@@ -1,6 +1,7 @@
 from http import HTTPStatus
 from urllib.parse import quote
 
+from docflow_storage import LocalFileStorage
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -10,6 +11,7 @@ from docflow_api.db import DocumentVersion, IndexingRecord, ParseJob, get_db_ses
 from docflow_api.dependencies import (
     get_api_settings,
     get_enqueue_indexing_record,
+    get_enqueue_indexing_sync,
     get_enqueue_parse_job,
 )
 from docflow_api.errors import bad_request, conflict, not_found
@@ -17,7 +19,9 @@ from docflow_api.schemas import (
     ArtifactResponse,
     DocumentDetailResponse,
     DocumentListItem,
+    DocumentOneClickResponse,
     DocumentUploadResponse,
+    DocumentVersionResponse,
     ErrorEnvelope,
     IndexingRecordResponse,
     PageResponse,
@@ -32,9 +36,12 @@ from docflow_api.services.artifacts import (
 from docflow_api.services.documents import (
     DocumentServiceError,
     create_document_from_upload,
+    delete_document,
     get_document,
     latest_version,
     list_documents,
+    list_parse_jobs_for_document,
+    promote_document_version,
 )
 from docflow_api.services.indexing_records import (
     EnqueueIndexingRecord,
@@ -102,6 +109,42 @@ def get_documents(
     )
 
 
+@router.post(
+    "/documents/one-click",
+    response_model=DocumentOneClickResponse,
+    status_code=HTTPStatus.ACCEPTED,
+    responses=ERROR_RESPONSES,
+)
+async def one_click_document_workflow(
+    file: UploadFile = File(...),
+    session: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_api_settings),
+    enqueue_parse_job: EnqueueParseJob = Depends(get_enqueue_parse_job),
+) -> DocumentOneClickResponse:
+    content = await file.read()
+    try:
+        document = create_document_from_upload(
+            session,
+            filename=file.filename,
+            content=content,
+            content_type=file.content_type,
+            settings=settings,
+        )
+        version = latest_version(document)
+        if version is None:
+            raise DocumentServiceError("document has no version")
+        job = create_parse_job(session, version.id, enqueue_parse_job)
+    except DocumentServiceError as exc:
+        raise bad_request("invalid_upload", str(exc)) from exc
+    except ParseJobDispatchError as exc:
+        raise conflict("parse_job_dispatch_failed", str(exc)) from exc
+    return DocumentOneClickResponse(
+        document=document_upload_response(document),
+        parse_job=parse_job_response(job),
+        indexing_record=None,
+    )
+
+
 @router.get(
     "/documents/{document_id}",
     response_model=DocumentDetailResponse,
@@ -115,6 +158,21 @@ def get_document_detail(
     if document is None:
         raise not_found("document_not_found", "document not found")
     return document_detail_response(document)
+
+
+@router.delete(
+    "/documents/{document_id}",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=ERROR_RESPONSES,
+)
+def delete_document_detail(
+    document_id: str,
+    session: Session = Depends(get_db_session),
+) -> Response:
+    document = delete_document(session, document_id)
+    if document is None:
+        raise not_found("document_not_found", "document not found")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
 @router.post(
@@ -142,6 +200,21 @@ def create_document_parse_job(
 
 
 @router.get(
+    "/documents/{document_id}/parse-jobs",
+    response_model=list[ParseJobResponse],
+    responses=ERROR_RESPONSES,
+)
+def get_document_parse_jobs(
+    document_id: str,
+    session: Session = Depends(get_db_session),
+) -> list[ParseJobResponse]:
+    jobs = list_parse_jobs_for_document(session, document_id)
+    if jobs is None:
+        raise not_found("document_not_found", "document not found")
+    return [parse_job_response(job) for job in jobs]
+
+
+@router.get(
     "/parse-jobs/{parse_job_id}",
     response_model=ParseJobResponse,
     responses=ERROR_RESPONSES,
@@ -154,6 +227,46 @@ def get_parse_job(
     if job is None:
         raise not_found("parse_job_not_found", "parse job not found")
     return parse_job_response(job)
+
+
+@router.get("/document-versions/{document_version_id}/download", responses=ERROR_RESPONSES)
+def download_document_version(
+    document_version_id: str,
+    session: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_api_settings),
+) -> Response:
+    version = session.get(DocumentVersion, document_version_id)
+    if version is None:
+        raise not_found("document_version_not_found", "document version not found")
+    try:
+        content = LocalFileStorage(settings.storage_root).read_bytes(version.storage_key)
+    except FileNotFoundError as exc:
+        raise not_found(
+            "document_version_file_not_found",
+            "document version file not found",
+        ) from exc
+    return Response(
+        content=content,
+        media_type=version.content_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": build_attachment_content_disposition(version.original_filename)
+        },
+    )
+
+
+@router.post(
+    "/document-versions/{document_version_id}/set-current",
+    response_model=DocumentVersionResponse,
+    responses=ERROR_RESPONSES,
+)
+def set_current_document_version(
+    document_version_id: str,
+    session: Session = Depends(get_db_session),
+) -> DocumentVersionResponse:
+    version = promote_document_version(session, document_version_id)
+    if version is None:
+        raise not_found("document_version_not_found", "document version not found")
+    return document_version_response(version)
 
 
 @router.post(
@@ -241,6 +354,27 @@ def retry_document_version_indexing(
         raise conflict("indexing_dispatch_failed", str(exc)) from exc
     except IndexingRecordServiceError as exc:
         raise conflict("indexing_record_not_retryable", str(exc)) from exc
+    return indexing_record_response(record)
+
+
+@router.post(
+    "/indexing-records/{indexing_record_id}/sync",
+    response_model=IndexingRecordResponse,
+    status_code=HTTPStatus.ACCEPTED,
+    responses=ERROR_RESPONSES,
+)
+def sync_document_version_indexing(
+    indexing_record_id: str,
+    session: Session = Depends(get_db_session),
+    enqueue_indexing_sync=Depends(get_enqueue_indexing_sync),
+) -> IndexingRecordResponse:
+    record = session.get(IndexingRecord, indexing_record_id)
+    if record is None:
+        raise not_found("indexing_record_not_found", "indexing record not found")
+    try:
+        enqueue_indexing_sync(record.id)
+    except Exception as exc:
+        raise conflict("indexing_sync_dispatch_failed", str(exc)) from exc
     return indexing_record_response(record)
 
 

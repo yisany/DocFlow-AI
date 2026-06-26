@@ -21,8 +21,8 @@ const errorMessage = ref('')
 const metrics = computed(() => {
   const total = documents.value.length
   const parsed = documents.value.filter((document) => document.status === 'parsed').length
-  const indexed = documents.value.filter((document) => document.status === 'indexed').length
-  const failed = documents.value.filter((document) => document.status === 'failed').length
+  const indexed = documents.value.filter((document) => document.status === 'completed').length
+  const failed = documents.value.filter((document) => isDocumentFailed(document.status)).length
   return [
     {
       label: '文档总数',
@@ -96,7 +96,7 @@ const todoItems = computed(() => {
     })
   }
 
-  if (documents.value.some((document) => document.status === 'failed')) {
+  if (documents.value.some((document) => isDocumentFailed(document.status))) {
     items.push({
       key: 'retry-failed',
       title: '失败任务',
@@ -107,7 +107,7 @@ const todoItems = computed(() => {
     })
   }
 
-  if (documents.value.some((document) => document.status === 'indexed') || conversations.value.length > 0) {
+  if (documents.value.some((document) => document.status === 'completed') || conversations.value.length > 0) {
     items.push({
       key: 'enter-chat',
       title: '知识库问答',
@@ -162,6 +162,10 @@ function openUpload() {
 
 function openDocument(documentId: string) {
   void router.push({ name: 'documents', query: { documentId } })
+}
+
+function isDocumentFailed(status: string) {
+  return status === 'upload_fail' || status === 'parse_fail' || status === 'process_fail'
 }
 </script>
 

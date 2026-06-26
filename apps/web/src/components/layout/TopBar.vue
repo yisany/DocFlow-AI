@@ -1,23 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { NButton } from 'naive-ui'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink } from 'vue-router'
 
 import { routes } from '../../router'
 
-const route = useRoute()
-
-const emit = defineEmits<{
-  upload: []
-}>()
-
-const navItems = routes.map((entry) => ({
-  name: String(entry.name),
-  path: entry.path,
-  label: String(entry.meta?.label ?? entry.name),
-}))
-
-const currentViewLabel = computed(() => String(route.meta.label ?? '工作台'))
+const navItems = routes
+  .filter((entry) => entry.meta?.hideInTopNav !== true)
+  .map((entry) => ({
+    name: String(entry.name),
+    path: entry.path,
+    label: String(entry.meta?.label ?? entry.name),
+  }))
 </script>
 
 <template>
@@ -27,7 +19,7 @@ const currentViewLabel = computed(() => String(route.meta.label ?? '工作台'))
         <span class="brand-mark">DF</span>
         <span>
           <strong>DocFlow AI</strong>
-          <small>文档知识库工作台 · 顶部导航</small>
+          <small>文档知识库工作台</small>
         </span>
       </RouterLink>
 
@@ -43,14 +35,6 @@ const currentViewLabel = computed(() => String(route.meta.label ?? '工作台'))
         </RouterLink>
       </nav>
 
-      <div class="topbar-meta">
-        <span class="topbar-status">默认知识库：kb_default_001</span>
-        <span class="current-view">
-          <span class="service-dot"></span>
-          {{ currentViewLabel }}
-        </span>
-        <NButton type="primary" @click="emit('upload')">上传 DOCX</NButton>
-      </div>
     </div>
   </header>
 </template>
@@ -120,27 +104,6 @@ const currentViewLabel = computed(() => String(route.meta.label ?? '工作台'))
   background: var(--brand);
 }
 
-.topbar-meta {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  min-width: 230px;
-}
-
-.topbar-status,
-.current-view {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 11px;
-  color: var(--muted);
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 12px;
-}
-
 @media (max-width: 1120px) {
   .topbar-inner {
     min-height: 72px;
@@ -156,14 +119,10 @@ const currentViewLabel = computed(() => String(route.meta.label ?? '工作台'))
     padding-bottom: 4px;
   }
 
-  .topbar-meta {
-    margin-left: auto;
-  }
 }
 
 @media (max-width: 680px) {
-  .topbar-inner,
-  .topbar-meta {
+  .topbar-inner {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -172,13 +131,5 @@ const currentViewLabel = computed(() => String(route.meta.label ?? '工作台'))
     min-width: 0;
   }
 
-  .topbar-meta {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .topbar-status {
-    display: none;
-  }
 }
 </style>

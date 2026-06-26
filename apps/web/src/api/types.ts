@@ -28,7 +28,7 @@ export interface DocumentVersion {
 export interface DocumentListItem {
   id: string
   title: string
-  status: string
+  status: DocumentStatus
   latest_version: DocumentVersion | null
   created_at: string
   updated_at: string
@@ -41,15 +41,21 @@ export interface DocumentDetail extends DocumentListItem {
 export interface DocumentUploadResponse {
   id: string
   title: string
-  status: string
+  status: DocumentStatus
   latest_version: DocumentVersion
   created_at: string
+}
+
+export interface DocumentOneClickResponse {
+  document: DocumentUploadResponse
+  parse_job: ParseJob
+  indexing_record: IndexingRecord | null
 }
 
 export interface ParseJob {
   id: string
   document_version_id: string
-  status: string
+  status: ParseStatus
   progress_percent: number
   error_message: string | null
   created_at: string
@@ -59,7 +65,7 @@ export interface ParseJob {
 export interface IndexingRecord {
   id: string
   document_version_id: string
-  status: string
+  status: ProcessStatus
   ragflow_dataset_id: string
   ragflow_document_id: string | null
   external_status: string | null
@@ -86,6 +92,20 @@ export interface UploadProgress {
   total: number
   percent: number
 }
+
+export type DocumentStatus =
+  | 'uploaded'
+  | 'upload_fail'
+  | 'parsing'
+  | 'parsed'
+  | 'parse_fail'
+  | 'processing'
+  | 'completed'
+  | 'process_fail'
+
+export type ParseStatus = 'uploaded' | 'parsing' | 'cancel' | 'done' | 'fail'
+
+export type ProcessStatus = 'unstart' | 'running' | 'cancel' | 'done' | 'fail'
 
 export interface Conversation {
   id: string

@@ -67,7 +67,7 @@ def test_process_parse_job_marks_job_parsed_and_registers_artifacts(tmp_path: Pa
     with session_factory() as session:
         job = session.get(ParseJob, job_id)
         assert job is not None
-        assert job.status == JobStatus.PARSED
+        assert job.status == JobStatus.DONE
         assert job.progress_percent == 100
         assert job.document_version.document.status == DocumentStatus.PARSED
         assert {artifact.artifact_kind for artifact in job.artifacts} == {
@@ -113,8 +113,8 @@ def test_process_parse_job_marks_job_failed_with_sanitized_error(tmp_path: Path)
     with session_factory() as session:
         job = session.get(ParseJob, job_id)
         assert job is not None
-        assert job.status == JobStatus.FAILED
-        assert job.document_version.document.status == DocumentStatus.FAILED
+        assert job.status == JobStatus.FAIL
+        assert job.document_version.document.status == DocumentStatus.PARSE_FAIL
         assert job.error_message is not None
         assert str(tmp_path) not in job.error_message
         assert "<storage>" in job.error_message

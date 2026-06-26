@@ -13,7 +13,7 @@ from docflow_shared import ArtifactKind, JobStatus
 def test_list_document_artifacts_returns_registered_artifacts(tmp_path: Path) -> None:
     client, session_factory, _ = make_api_client(tmp_path)
     document = seed_document(session_factory)
-    job = seed_parse_job(session_factory, document, JobStatus.PARSED)
+    job = seed_parse_job(session_factory, document, JobStatus.DONE)
     seed_artifact(session_factory, job, "parse_jobs/job/manual.md")
     try:
         response = client.get(f"/api/documents/{document.id}/artifacts")
@@ -31,7 +31,7 @@ def test_download_artifact_returns_registered_file(tmp_path: Path) -> None:
     artifact_path.parent.mkdir(parents=True)
     artifact_path.write_text("# Manual", encoding="utf-8")
     document = seed_document(session_factory)
-    job = seed_parse_job(session_factory, document, JobStatus.PARSED)
+    job = seed_parse_job(session_factory, document, JobStatus.DONE)
     artifact = seed_artifact(
         session_factory,
         job,
@@ -55,7 +55,7 @@ def test_download_artifact_supports_unicode_filename(tmp_path: Path) -> None:
     artifact_path.parent.mkdir(parents=True)
     artifact_path.write_text("# Manual", encoding="utf-8")
     document = seed_document(session_factory, title="MDU-006_螺旋风管安装")
-    job = seed_parse_job(session_factory, document, JobStatus.PARSED)
+    job = seed_parse_job(session_factory, document, JobStatus.DONE)
     artifact = seed_artifact(
         session_factory,
         job,
@@ -76,7 +76,7 @@ def test_download_artifact_supports_unicode_filename(tmp_path: Path) -> None:
 def test_download_artifact_returns_404_for_missing_file(tmp_path: Path) -> None:
     client, session_factory, _ = make_api_client(tmp_path)
     document = seed_document(session_factory)
-    job = seed_parse_job(session_factory, document, JobStatus.PARSED)
+    job = seed_parse_job(session_factory, document, JobStatus.DONE)
     artifact = seed_artifact(session_factory, job, "parse_jobs/job/missing.md")
     try:
         response = client.get(f"/api/artifacts/{artifact.id}/download")

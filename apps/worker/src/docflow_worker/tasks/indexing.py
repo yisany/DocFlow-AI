@@ -88,7 +88,7 @@ def process_document_indexing(
             session,
             document_version_id=document_version_id,
             ragflow_dataset_id=dataset_id,
-            status=IndexingStatus.SUBMITTING,
+            status=IndexingStatus.RUNNING,
         )
         return submit_indexing_record(
             session,
@@ -168,7 +168,7 @@ def replace_document_version_indexing(
             session,
             document_version_id=document_version_id,
             ragflow_dataset_id=dataset_id,
-            status=IndexingStatus.SUBMITTING,
+            status=IndexingStatus.RUNNING,
         )
         record = submit_indexing_record(
             session,
@@ -177,7 +177,7 @@ def replace_document_version_indexing(
             client=client,
             close_client=owns_client,
         )
-        if record.status == IndexingStatus.PARSING:
+        if record.status == IndexingStatus.RUNNING:
             mark_previous_document_records_superseded(
                 session,
                 document_version_id=document_version_id,
@@ -206,7 +206,7 @@ def submit_indexing_record(
         return update_indexing_record_status(
             session,
             record.id,
-            status=IndexingStatus.PARSING,
+            status=IndexingStatus.RUNNING,
             ragflow_document_id=remote_document.id,
             external_status=remote_document.status,
             external_status_snapshot=document_snapshot(remote_document),
@@ -215,7 +215,7 @@ def submit_indexing_record(
         return update_indexing_record_status(
             session,
             record.id,
-            status=IndexingStatus.FAILED,
+            status=IndexingStatus.FAIL,
             error_message=sanitize_indexing_error(exc),
         )
     finally:
@@ -255,7 +255,7 @@ def sync_indexing_record(
                 external_status_snapshot=document_snapshot(remote_document),
                 error_message=(
                     None
-                    if status_from_remote_document(remote_document.status) != IndexingStatus.FAILED
+                    if status_from_remote_document(remote_document.status) != IndexingStatus.FAIL
                     else "RAGFlow document failed"
                 ),
             )
@@ -266,14 +266,14 @@ def sync_indexing_record(
 
 def status_from_remote_document(status: str) -> IndexingStatus:
     if status in {"GREEN", "DONE"}:
-        return IndexingStatus.READY
+        return IndexingStatus.DONE
     if status in {"RED", "FAIL", "FAILED"}:
-        return IndexingStatus.FAILED
-    return IndexingStatus.INDEXING
+        return IndexingStatus.FAIL
+    return IndexingStatus.RUNNING
 
 
 def schedule_follow_up_indexing_sync(record: IndexingRecord, *, countdown: int = 10) -> None:
-    if record.status not in {IndexingStatus.PARSING, IndexingStatus.INDEXING}:
+    if record.status != IndexingStatus.RUNNING:
         return
     if not record.ragflow_document_id:
         return

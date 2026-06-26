@@ -60,11 +60,11 @@ def test_backend_upload_parse_artifact_download_workflow(tmp_path: Path) -> None
             settings=settings,
             registry=registry,
         )
-        assert processed_job.status == JobStatus.PARSED
+        assert processed_job.status == JobStatus.DONE
 
         job_response = client.get(f"/api/parse-jobs/{parse_job_id}")
         assert job_response.status_code == 200
-        assert job_response.json()["status"] == "parsed"
+        assert job_response.json()["status"] == "done"
         assert job_response.json()["progress_percent"] == 100
 
         artifacts_response = client.get(f"/api/documents/{document_id}/artifacts")
@@ -115,12 +115,12 @@ def test_backend_parse_failure_is_queryable_and_retryable(tmp_path: Path) -> Non
             settings=settings,
             registry=empty_registry,
         )
-        assert failed_job.status == JobStatus.FAILED
+        assert failed_job.status == JobStatus.FAIL
         assert str(settings.storage_root) not in (failed_job.error_message or "")
 
         job_response = client.get(f"/api/parse-jobs/{parse_job_id}")
         assert job_response.status_code == 200
-        assert job_response.json()["status"] == "failed"
+        assert job_response.json()["status"] == "fail"
         assert job_response.json()["error_message"].startswith("ParserRegistryError")
 
         retry_response = client.post(f"/api/parse-jobs/{parse_job_id}/retry")
@@ -131,7 +131,7 @@ def test_backend_parse_failure_is_queryable_and_retryable(tmp_path: Path) -> Non
         with session_factory() as session:
             document = session.get(Document, document_id)
             assert document is not None
-            assert document.status == DocumentStatus.FAILED
+            assert document.status == DocumentStatus.UPLOADED
             assert session.query(ParseJob).count() == 2
     finally:
         clear_overrides()

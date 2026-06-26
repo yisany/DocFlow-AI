@@ -95,7 +95,7 @@ def seed_version_with_artifact(
     storage.write_bytes("parse_jobs/job-1/manual.md", b"# Manual")
     with session_factory() as session:
         version = base_version()
-        job = ParseJob(status=JobStatus.PARSED, progress_percent=100)
+        job = ParseJob(status=JobStatus.DONE, progress_percent=100)
         job.artifacts.append(
             ParseArtifact(
                 artifact_kind=ArtifactKind.MARKDOWN,
@@ -121,7 +121,7 @@ def seed_version_with_readme_artifacts(
     storage.write_bytes("parse_jobs/job-1/MDU-006_螺旋风管安装.ragflow.md", b"# RAGFlow")
     with session_factory() as session:
         version = base_version()
-        job = ParseJob(status=JobStatus.PARSED, progress_percent=100)
+        job = ParseJob(status=JobStatus.DONE, progress_percent=100)
         job.artifacts.extend(
             [
                 ParseArtifact(
@@ -162,7 +162,7 @@ def seed_version_without_parsed_job(session_factory: sessionmaker[Session]) -> s
 def seed_version_without_markdown(session_factory: sessionmaker[Session]) -> str:
     with session_factory() as session:
         version = base_version()
-        job = ParseJob(status=JobStatus.PARSED, progress_percent=100)
+        job = ParseJob(status=JobStatus.DONE, progress_percent=100)
         job.artifacts.append(
             ParseArtifact(
                 artifact_kind=ArtifactKind.JSON,

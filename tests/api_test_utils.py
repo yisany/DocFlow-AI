@@ -14,6 +14,7 @@ from docflow_api.db import (
 from docflow_api.dependencies import (
     get_api_settings,
     get_enqueue_indexing_record,
+    get_enqueue_indexing_sync,
     get_enqueue_parse_job,
 )
 from docflow_api.main import app
@@ -48,6 +49,7 @@ def make_api_client(tmp_path: Path) -> tuple[TestClient, sessionmaker[Session], 
     app.dependency_overrides[get_api_settings] = lambda: settings
     app.dependency_overrides[get_enqueue_parse_job] = lambda: enqueued.append
     app.dependency_overrides[get_enqueue_indexing_record] = lambda: enqueued.append
+    app.dependency_overrides[get_enqueue_indexing_sync] = lambda: enqueued.append
 
     return TestClient(app), session_factory, enqueued
 
@@ -110,7 +112,7 @@ def seed_artifact(
 def seed_indexing_record(
     session_factory: sessionmaker[Session],
     document: Document,
-    status: IndexingStatus = IndexingStatus.FAILED,
+    status: IndexingStatus = IndexingStatus.FAIL,
 ) -> IndexingRecord:
     with session_factory() as session:
         version = session.merge(document).versions[0]
@@ -119,8 +121,8 @@ def seed_indexing_record(
             status=status,
             ragflow_dataset_id="dataset-1",
             ragflow_document_id="doc-1",
-            external_status="RED" if status == IndexingStatus.FAILED else "YELLOW",
-            error_message="remote unavailable" if status == IndexingStatus.FAILED else None,
+            external_status="RED" if status == IndexingStatus.FAIL else "YELLOW",
+            error_message="remote unavailable" if status == IndexingStatus.FAIL else None,
         )
         session.add(record)
         session.commit()

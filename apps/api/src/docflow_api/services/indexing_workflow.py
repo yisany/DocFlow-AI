@@ -26,7 +26,7 @@ def select_indexable_artifact(
     if version is None:
         raise IndexingWorkflowError("document version not found")
 
-    parsed_jobs = [job for job in version.parse_jobs if job.status == JobStatus.PARSED]
+    parsed_jobs = [job for job in version.parse_jobs if job.status == JobStatus.DONE]
     if not parsed_jobs:
         raise IndexingWorkflowError("document version has no parsed job")
 
