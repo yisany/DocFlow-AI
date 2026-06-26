@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui'
+import { h } from 'vue'
+import { NButton, NDataTable, type DataTableColumns } from 'naive-ui'
 
 import EmptyState from '../common/EmptyState.vue'
 import StatusBadge from '../common/StatusBadge.vue'
@@ -12,6 +13,7 @@ interface PublishableDocument {
   statusTone: 'neutral' | 'info' | 'success' | 'warning' | 'error'
   actionLabel: string
   canPublish: boolean
+  artifactReady: boolean
 }
 
 defineProps<{
@@ -23,89 +25,186 @@ const emit = defineEmits<{
   submit: [documentId: string]
   openWorkbench: [documentId: string]
 }>()
+
+function artifactLabel(document: PublishableDocument) {
+  return document.artifactReady ? 'kb.md · 已生成' : '-'
+}
+
+const columns: DataTableColumns<PublishableDocument> = [
+  {
+    title: '文档',
+    key: 'title',
+    width: 300,
+    render(row) {
+      return h('span', { class: 'doc-cell' }, [
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'doc-title',
+            onClick: () => emit('select', row.id),
+          },
+          row.title,
+        ),
+        h('small', row.subtitle),
+      ])
+    },
+  },
+  {
+    title: '解析产物',
+    key: 'artifact',
+    width: 160,
+    render(row) {
+      return h('span', { class: 'artifact-cell' }, artifactLabel(row))
+    },
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 120,
+    render(row) {
+      return h(StatusBadge, {
+        label: row.statusLabel,
+        tone: row.statusTone,
+      })
+    },
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 120,
+    fixed: 'right',
+    render(row) {
+      if (row.canPublish) {
+        return h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => emit('submit', row.id),
+          },
+          { default: () => row.actionLabel },
+        )
+      }
+
+      return h(
+        NButton,
+        {
+          size: 'small',
+          tertiary: true,
+          type: 'primary',
+          onClick: () => emit('openWorkbench', row.id),
+        },
+        { default: () => row.actionLabel },
+      )
+    },
+  },
+]
 </script>
 
 <template>
-  <section class="publishing-panel">
-    <div class="section-heading compact">
+  <section class="publishable-card">
+    <div class="card-hd">
       <div>
-        <p class="eyebrow">PUBLISHABLE DOCUMENTS</p>
         <h2>可发布文档</h2>
+        <p>仅展示已解析完成且具备入库条件的文档。</p>
       </div>
     </div>
 
-    <EmptyState
-      v-if="documents.length === 0"
-      title="暂无可发布文档"
-      description="先在文档工作台完成解析，生成 Markdown 产物后再来发布。"
-    />
+    <div class="card-bd">
+      <EmptyState
+        v-if="documents.length === 0"
+        title="暂无可发布文档"
+        description="先在文档工作台完成解析，生成 Markdown 产物后再来发布。"
+      />
 
-    <div v-else class="publishing-list">
-      <article v-for="document in documents" :key="document.id" class="publishing-row">
-        <div>
-          <strong>{{ document.title }}</strong>
-          <p>{{ document.subtitle }}</p>
-        </div>
-        <div class="publishing-actions">
-          <StatusBadge :label="document.statusLabel" :tone="document.statusTone" />
-          <NButton v-if="document.canPublish" type="primary" tertiary @click="emit('submit', document.id)">
-            {{ document.actionLabel }}
-          </NButton>
-          <NButton v-else tertiary type="primary" @click="emit('openWorkbench', document.id)">
-            {{ document.actionLabel }}
-          </NButton>
-          <NButton text type="primary" @click="emit('select', document.id)">查看记录</NButton>
-        </div>
-      </article>
+      <NDataTable
+        v-else
+        class="publishable-data-table"
+        :columns="columns"
+        :data="documents"
+        :row-key="(row) => row.id"
+        :pagination="false"
+        :bordered="false"
+        :scroll-x="700"
+        table-layout="fixed"
+      />
     </div>
   </section>
 </template>
 
 <style scoped>
-.publishing-panel {
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+.publishable-card {
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
-.publishing-list {
-  display: grid;
-}
-
-.publishing-row {
+.card-hd {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line-soft);
+  gap: 16px;
+  align-items: flex-start;
+  padding: 18px 20px 0;
 }
 
-.publishing-row:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+.card-hd h2 {
+  margin: 0;
+  font-size: 16px;
 }
 
-.publishing-row p {
-  margin: 8px 0 0;
-  color: var(--ink-muted);
+.card-hd p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.publishing-actions {
+.card-bd {
+  padding: 18px 20px 20px;
+}
+
+.publishable-data-table {
+  font-size: 13px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+}
+
+.doc-cell {
   display: grid;
-  justify-items: end;
-  gap: 10px;
-  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.doc-title {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+}
+
+.doc-title:hover {
+  color: var(--brand);
+}
+
+.doc-cell small,
+.artifact-cell {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {
-  .publishing-row {
+  .card-hd {
     flex-direction: column;
-  }
-
-  .publishing-actions {
-    justify-items: start;
   }
 }
 </style>

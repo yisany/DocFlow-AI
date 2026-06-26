@@ -95,22 +95,22 @@ const stageLabels = ['已上传', '解析中', '已解析']
 
 .stage-pill {
   padding: 8px 12px;
-  color: var(--ink-muted);
+  color: var(--muted);
   background: rgba(255, 255, 255, 0.76);
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   font-size: 12px;
 }
 
 .stage-pill.current {
-  color: #1d4ed8;
-  border-color: rgba(59, 130, 246, 0.36);
-  background: rgba(219, 234, 254, 0.8);
+  color: var(--brand);
+  border-color: #b8e6ca;
+  background: var(--green-soft);
 }
 
 .timeline-error {
   margin: 0;
-  color: #b91c1c;
+  color: var(--red);
   line-height: 1.6;
 }
 </style>

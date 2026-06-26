@@ -20,16 +20,27 @@ const emit = defineEmits<{
     <textarea
       id="chat-question"
       :value="modelValue"
-      rows="3"
-      placeholder="基于当前知识库提问"
+      rows="1"
+      placeholder="输入问题，例如：风管安装前需要准备哪些材料？"
       :disabled="disabled"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
     ></textarea>
     <div class="composer-actions">
-      <span>{{ streamingMessageId ? '正在接收流式回答' : 'SSE /api' }}</span>
-      <NButton class="primary-action" type="primary" round attr-type="submit" :disabled="!canSend">
-        发送问题
+      <NButton
+        class="primary-action"
+        type="primary"
+        attr-type="submit"
+        :loading="streamingMessageId !== null"
+        :disabled="!canSend"
+      >
+        发送
       </NButton>
     </div>
   </form>
 </template>
+
+<style scoped>
+.chat-composer textarea::placeholder {
+  color: #94a3b8;
+}
+</style>

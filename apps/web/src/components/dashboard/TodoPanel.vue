@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui'
+import { NButton, NCard } from 'naive-ui'
 
 import StatusBadge from '../common/StatusBadge.vue'
 
@@ -22,79 +22,88 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="overview-panel">
-    <div class="overview-panel-head">
+  <NCard class="overview-panel" :bordered="false">
+    <div class="card-hd">
       <div>
-        <p class="eyebrow">NEXT ACTIONS</p>
-        <h2>待办与异常</h2>
+        <h2>待办引导</h2>
+        <p>总览页承担统一入口与异常定位。</p>
       </div>
     </div>
 
     <div v-if="items.length === 0" class="panel-empty">当前没有待处理事项。</div>
-    <div v-else class="todo-stack">
-      <article v-for="item in items" :key="item.key" class="todo-row">
-        <div class="todo-copy">
-          <StatusBadge :label="item.title" :tone="item.tone" />
+    <div v-else class="action-list">
+      <article v-for="item in items" :key="item.key" class="action-row">
+        <div>
+          <StatusBadge :label="item.title" :tone="item.tone" strong />
           <p>{{ item.detail }}</p>
         </div>
-        <NButton tertiary type="primary" @click="emit('navigate', item.actionView)">
+        <NButton type="primary" tertiary @click="emit('navigate', item.actionView)">
           {{ item.actionLabel }}
         </NButton>
       </article>
     </div>
-  </section>
+    <div class="notice">
+      顶部导航保持四个核心工作台稳定可达，上传 DOCX 作为全局主操作常驻右上角。
+    </div>
+  </NCard>
 </template>
 
 <style scoped>
 .overview-panel {
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+  min-width: 0;
 }
 
-.overview-panel-head {
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line-soft);
+.card-hd {
+  margin-bottom: 16px;
+}
+
+.card-hd p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .panel-empty {
-  padding-top: 18px;
-  color: var(--ink-muted);
+  padding: 18px 0;
+  color: var(--muted);
 }
 
-.todo-stack {
+.action-list {
   display: grid;
+  gap: 12px;
 }
 
-.todo-row {
+.action-row {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   align-items: center;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 13px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
-.todo-row:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+.action-row p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.todo-copy {
-  display: grid;
-  gap: 10px;
-}
-
-.todo-copy p {
-  margin: 0;
-  color: var(--ink-body);
+.notice {
+  margin-top: 12px;
+  padding: 12px 14px;
+  color: #8a5800;
+  background: #fff8ea;
+  border: 1px solid #ffe2a8;
+  border-radius: 14px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
 @media (max-width: 760px) {
-  .todo-row {
+  .action-row {
     flex-direction: column;
     align-items: flex-start;
   }

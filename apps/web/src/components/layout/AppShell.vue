@@ -1,31 +1,18 @@
 <script setup lang="ts">
 import TopBar from './TopBar.vue'
-import type { NavItem } from './SideNav.vue'
-
-defineProps<{
-  navItems: NavItem[]
-  activeView: string
-  currentViewLabel: string
-}>()
 
 const emit = defineEmits<{
-  navigate: [key: string]
+  upload: []
 }>()
 </script>
 
 <template>
   <div class="shell">
+    <TopBar @upload="emit('upload')" />
     <main class="workspace">
-      <TopBar
-        :nav-items="navItems"
-        :active-view="activeView"
-        :current-view-label="currentViewLabel"
-        @navigate="emit('navigate', $event)"
-      />
       <slot />
       <footer class="workspace-foot">
-        <span>API · Worker · Local Storage</span>
-        <span>v0.3 知识库问答闭环</span>
+        <span>Prototype v0.3.1 · Naive UI · 顶部导航 · 紧凑问答区</span>
       </footer>
     </main>
   </div>

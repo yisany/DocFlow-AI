@@ -27,7 +27,16 @@ const tagType = computed(() => {
 </script>
 
 <template>
-  <NTag round :bordered="false" :type="tagType" :strong="strong" size="small" class="status-badge">
+  <NTag :bordered="false" :type="tagType" :strong="strong" size="small" class="status-badge">
     {{ label }}
   </NTag>
 </template>
+
+<style scoped>
+.status-badge {
+  --n-border-radius: 6px !important;
+  --n-padding: 0 9px !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+</style>

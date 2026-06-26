@@ -30,40 +30,59 @@ const emit = defineEmits<{
       {{ message.content || (message.status === 'streaming' ? '正在生成...' : '暂无内容') }}
     </p>
     <p v-if="message.error_message" class="chat-error">{{ message.error_message }}</p>
-    <!-- citation 先以 chip 形式贴在消息下方，点击后再驱动右侧证据面板聚焦。 -->
-    <div v-if="message.citations.length > 0" class="message-citation-strip">
+    <div v-if="message.citations.length > 0" class="refs">
       <button
         v-for="citation in message.citations"
         :key="getCitationKey(message.id, citation)"
-        class="citation-chip"
+        class="ref"
         :class="{ active: getCitationKey(message.id, citation) === activeCitationKey }"
         type="button"
         @click="emit('selectCitation', message.id, citation)"
       >
-        {{ getCitationTitle(citation) }}
+        <strong>{{ getCitationTitle(citation) }}</strong>
       </button>
     </div>
   </article>
 </template>
 
 <style scoped>
-.message-citation-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.refs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 4px;
 }
 
-.citation-chip {
-  padding: 8px 12px;
-  color: var(--ink-body);
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
+.ref {
+  display: block;
+  min-width: 0;
+  padding: 8px 10px;
+  color: #4e5969;
+  text-align: left;
+  background: #f5f9ff;
+  border: 1px solid #cfe5ff;
+  border-radius: 9px;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
-.citation-chip.active {
-  color: #1d4ed8;
-  border-color: rgba(59, 130, 246, 0.36);
-  background: rgba(219, 234, 254, 0.86);
+.ref strong {
+  display: block;
+  overflow: hidden;
+  color: #1f2937;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ref.active {
+  color: var(--brand-2);
+  border-color: var(--brand-2);
+  box-shadow: 0 0 0 2px #ecf4ff;
+}
+
+@media (max-width: 640px) {
+  .refs {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
