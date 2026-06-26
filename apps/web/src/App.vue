@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NButton, NTag } from 'naive-ui'
-import { RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 
 import AppShell from './components/layout/AppShell.vue'
 import PageHeader from './components/layout/PageHeader.vue'
 import AppProvider from './components/providers/AppProvider.vue'
 
 const route = useRoute()
-const router = useRouter()
 
 const pageHeaderMeta = computed(() => ({
   eyebrow: String(route.meta.eyebrow ?? 'DocFlow AI'),
@@ -16,18 +14,14 @@ const pageHeaderMeta = computed(() => ({
   description: String(route.meta.description ?? '文档知识库工作台'),
 }))
 
-function openGlobalUpload() {
-  void router.push({ name: 'documents', query: { upload: '1' } })
-}
-
 function refreshPage() {
-  router.go(0)
+  window.location.reload()
 }
 </script>
 
 <template>
   <AppProvider>
-    <AppShell @upload="openGlobalUpload">
+    <AppShell>
       <PageHeader
         :eyebrow="pageHeaderMeta.eyebrow"
         :title="pageHeaderMeta.title"

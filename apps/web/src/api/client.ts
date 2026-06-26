@@ -6,7 +6,9 @@ import type {
   ConversationDetail,
   DocumentDetail,
   DocumentListItem,
+  DocumentOneClickResponse,
   DocumentUploadResponse,
+  DocumentVersion,
   IndexingRecord,
   PageResponse,
   ParseJob,
@@ -34,8 +36,16 @@ export async function getDocument(documentId: string): Promise<DocumentDetail> {
   return requestJson(`/documents/${documentId}`)
 }
 
+export async function deleteDocument(documentId: string): Promise<void> {
+  await requestEmpty(`/documents/${documentId}`, { method: 'DELETE' })
+}
+
 export async function createParseJob(documentId: string): Promise<ParseJob> {
   return requestJson(`/documents/${documentId}/parse`, { method: 'POST' })
+}
+
+export async function listDocumentParseJobs(documentId: string): Promise<ParseJob[]> {
+  return requestJson(`/documents/${documentId}/parse-jobs`)
 }
 
 export async function getParseJob(parseJobId: string): Promise<ParseJob> {
@@ -56,6 +66,10 @@ export async function listIndexingRecords(documentVersionId: string): Promise<In
 
 export async function retryIndexingRecord(indexingRecordId: string): Promise<IndexingRecord> {
   return requestJson(`/indexing-records/${indexingRecordId}/retry`, { method: 'POST' })
+}
+
+export async function syncIndexingRecord(indexingRecordId: string): Promise<IndexingRecord> {
+  return requestJson(`/indexing-records/${indexingRecordId}/sync`, { method: 'POST' })
 }
 
 export async function listArtifacts(documentId: string): Promise<Artifact[]> {
@@ -112,6 +126,14 @@ export function artifactDownloadUrl(artifactId: string): string {
   return `${API_PREFIX}/artifacts/${artifactId}/download`
 }
 
+export function documentVersionDownloadUrl(documentVersionId: string): string {
+  return `${API_PREFIX}/document-versions/${documentVersionId}/download`
+}
+
+export async function setCurrentDocumentVersion(documentVersionId: string): Promise<DocumentVersion> {
+  return requestJson(`/document-versions/${documentVersionId}/set-current`, { method: 'POST' })
+}
+
 export function uploadDocument(
   file: File,
   onProgress?: (progress: UploadProgress) => void,
@@ -150,6 +172,43 @@ export function uploadDocument(
   })
 }
 
+export function oneClickDocumentWorkflow(
+  file: File,
+  onProgress?: (progress: UploadProgress) => void,
+): Promise<DocumentOneClickResponse> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    const form = new FormData()
+    form.append('file', file)
+
+    request.open('POST', `${API_PREFIX}/documents/one-click`)
+    request.responseType = 'json'
+
+    request.upload.onprogress = (event) => {
+      if (!event.lengthComputable || onProgress === undefined) {
+        return
+      }
+      onProgress({
+        loaded: event.loaded,
+        total: event.total,
+        percent: Math.round((event.loaded / event.total) * 100),
+      })
+    }
+
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) {
+        resolve(request.response as DocumentOneClickResponse)
+        return
+      }
+      reject(errorFromBody(request.response as ApiErrorEnvelope | null, request.status))
+    }
+    request.onerror = () => {
+      reject(new DocFlowApiError('network_error', '网络请求失败', 0))
+    }
+    request.send(form)
+  })
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_PREFIX}${path}`, {
     headers: { Accept: 'application/json', ...init?.headers },
@@ -159,6 +218,16 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw await toApiError(response)
   }
   return response.json() as Promise<T>
+}
+
+async function requestEmpty(path: string, init?: RequestInit): Promise<void> {
+  const response = await fetch(`${API_PREFIX}${path}`, {
+    headers: { Accept: 'application/json', ...init?.headers },
+    ...init,
+  })
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
 }
 
 async function readSseStream(

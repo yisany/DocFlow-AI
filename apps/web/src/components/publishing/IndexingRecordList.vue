@@ -57,7 +57,7 @@ const emit = defineEmits<{
           <div class="record-action-row">
             <NButton tertiary type="primary" @click="emit('openDetail', record.id)">详情</NButton>
             <NButton
-              v-if="record.status === 'failed'"
+              v-if="record.status === 'fail'"
               tertiary
               type="primary"
               @click="emit('retry', record.id)"
@@ -65,7 +65,7 @@ const emit = defineEmits<{
               重试
             </NButton>
             <NButton
-              v-if="record.status === 'ready'"
+              v-if="record.status === 'done'"
               tertiary
               type="primary"
               @click="emit('openChat')"

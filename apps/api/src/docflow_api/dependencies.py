@@ -1,7 +1,7 @@
 from collections.abc import Callable, Iterable
 
 from docflow_worker.tasks import parse_document_task
-from docflow_worker.tasks.indexing import submit_indexing_record_task
+from docflow_worker.tasks.indexing import submit_indexing_record_task, sync_indexing_record_task
 from fastapi import Depends
 from ragflow_client import HttpxRagflowClient, RagflowClientError, RagflowSettings
 from sqlalchemy.orm import Session
@@ -24,6 +24,10 @@ def get_enqueue_parse_job() -> Callable[[str], object]:
 
 def get_enqueue_indexing_record() -> Callable[[str], object]:
     return submit_indexing_record_task.delay
+
+
+def get_enqueue_indexing_sync() -> Callable[[str], object]:
+    return sync_indexing_record_task.delay
 
 
 def get_api_settings() -> Settings:

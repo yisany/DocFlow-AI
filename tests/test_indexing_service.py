@@ -39,7 +39,7 @@ def test_create_and_list_indexing_records() -> None:
         )
         records = list_indexing_records_for_version(session, version_id)
 
-        assert record.status == IndexingStatus.PENDING
+        assert record.status == IndexingStatus.UNSTART
         assert record.ragflow_dataset_id == "dataset-1"
         assert len(records) == 1
         assert records[0].id == record.id
@@ -70,14 +70,14 @@ def test_update_indexing_record_status() -> None:
         updated = update_indexing_record_status(
             session,
             record.id,
-            status=IndexingStatus.READY,
+            status=IndexingStatus.DONE,
             ragflow_document_id="doc-1",
             ragflow_job_id="job-1",
             external_status="GREEN",
             external_status_snapshot={"status": "GREEN", "progress": 1.0},
         )
 
-        assert updated.status == IndexingStatus.READY
+        assert updated.status == IndexingStatus.DONE
         assert updated.ragflow_document_id == "doc-1"
         assert updated.ragflow_job_id == "job-1"
         assert updated.external_status == "GREEN"
@@ -93,7 +93,7 @@ def test_update_indexing_record_status_raises_when_missing() -> None:
             update_indexing_record_status(
                 session,
                 "missing",
-                status=IndexingStatus.FAILED,
+                status=IndexingStatus.FAIL,
             )
 
 

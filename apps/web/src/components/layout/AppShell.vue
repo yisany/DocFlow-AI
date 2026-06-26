@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import TopBar from './TopBar.vue'
-
-const emit = defineEmits<{
-  upload: []
-}>()
 </script>
 
 <template>
   <div class="shell">
-    <TopBar @upload="emit('upload')" />
+    <TopBar />
     <main class="workspace">
       <slot />
       <footer class="workspace-foot">

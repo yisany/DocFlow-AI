@@ -78,6 +78,12 @@ class IndexingRecordResponse(BaseModel):
     updated_at: datetime
 
 
+class DocumentOneClickResponse(BaseModel):
+    document: DocumentUploadResponse
+    parse_job: ParseJobResponse
+    indexing_record: IndexingRecordResponse | None = None
+
+
 class ArtifactResponse(BaseModel):
     id: str
     parse_job_id: str

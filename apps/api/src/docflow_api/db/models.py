@@ -122,7 +122,7 @@ class IndexingRecord(TimestampMixin, Base):
         nullable=False,
         index=True,
     )
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default=IndexingStatus.PENDING)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default=IndexingStatus.UNSTART)
     ragflow_dataset_id: Mapped[str] = mapped_column(String(128), nullable=False)
     ragflow_document_id: Mapped[str | None] = mapped_column(String(128))
     ragflow_job_id: Mapped[str | None] = mapped_column(String(128))

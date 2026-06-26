@@ -47,7 +47,7 @@ def test_prepare_indexing_retry_increments_count_and_clears_remote_state() -> No
     with session_factory() as session:
         record = prepare_indexing_retry(session, record_id)
 
-        assert record.status == IndexingStatus.SUBMITTING
+        assert record.status == IndexingStatus.RUNNING
         assert record.retry_count == 1
         assert record.ragflow_document_id is None
         assert record.external_status is None
@@ -59,7 +59,7 @@ def test_prepare_indexing_retry_increments_count_and_clears_remote_state() -> No
 
 def test_prepare_indexing_retry_rejects_non_failed_record() -> None:
     session_factory = create_session_factory()
-    record_id = seed_failed_indexing_record(session_factory, status=IndexingStatus.PARSING)
+    record_id = seed_failed_indexing_record(session_factory, status=IndexingStatus.RUNNING)
 
     with session_factory() as session:
         record = session.get(IndexingRecord, record_id)
@@ -97,7 +97,7 @@ def test_retry_indexing_record_reuses_failed_record(tmp_path: Path) -> None:
     )
 
     assert record.id == record_id
-    assert record.status == IndexingStatus.PARSING
+    assert record.status == IndexingStatus.RUNNING
     assert record.retry_count == 1
     assert record.ragflow_document_id == "doc-retry"
     assert record.error_message is None
@@ -132,13 +132,13 @@ def test_replace_document_version_indexing_supersedes_old_current_record(tmp_pat
         client=FakeRagflowClient(document_id="doc-v2"),
     )
 
-    assert record.status == IndexingStatus.PARSING
+    assert record.status == IndexingStatus.RUNNING
     assert record.is_current is True
     assert record.ragflow_document_id == "doc-v2"
     with session_factory() as session:
         old_record = session.get(IndexingRecord, old_record_id)
         assert old_record is not None
-        assert old_record.status == IndexingStatus.SUPERSEDED
+        assert old_record.status == IndexingStatus.CANCEL
         assert old_record.is_current is False
         assert old_record.replaced_by_record_id == record.id
 
@@ -164,11 +164,11 @@ def test_replace_document_version_indexing_does_not_supersede_on_upload_failure(
         client=FakeRagflowClient(fail_upload=True),
     )
 
-    assert record.status == IndexingStatus.FAILED
+    assert record.status == IndexingStatus.FAIL
     with session_factory() as session:
         old_record = session.get(IndexingRecord, old_record_id)
         assert old_record is not None
-        assert old_record.status == IndexingStatus.READY
+        assert old_record.status == IndexingStatus.DONE
         assert old_record.is_current is True
         assert old_record.replaced_by_record_id is None
 
@@ -183,7 +183,7 @@ def seed_failed_indexing_record(
     session_factory: sessionmaker[Session],
     *,
     storage_root: Path | None = None,
-    status: IndexingStatus = IndexingStatus.FAILED,
+    status: IndexingStatus = IndexingStatus.FAIL,
     retry_count: int = 0,
 ) -> str:
     with session_factory() as session:
@@ -216,7 +216,7 @@ def seed_document_with_old_and_new_versions(
             filename="manual-v1.md",
         )
         old_record = IndexingRecord(
-            status=IndexingStatus.READY,
+            status=IndexingStatus.DONE,
             ragflow_dataset_id="dataset-1",
             ragflow_document_id="doc-v1",
             is_current=True,
@@ -249,7 +249,7 @@ def parsed_document_version(
         storage_key=f"documents/manual-{version_number}.docx",
         file_size_bytes=100,
     )
-    job = ParseJob(status=JobStatus.PARSED, progress_percent=100)
+    job = ParseJob(status=JobStatus.DONE, progress_percent=100)
     job.artifacts.append(
         ParseArtifact(
             artifact_kind=ArtifactKind.MARKDOWN,

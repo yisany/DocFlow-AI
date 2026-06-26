@@ -53,7 +53,7 @@ const stageLabels = ['已上传', '解析中', '已解析']
           :class="{
             current:
               (stage === '解析中' && currentJob?.status === 'parsing') ||
-              (stage === '已解析' && currentJob?.status === 'parsed'),
+              (stage === '已解析' && currentJob?.status === 'done'),
           }"
         >
           {{ stage }}

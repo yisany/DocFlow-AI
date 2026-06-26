@@ -45,7 +45,7 @@ const indexingPollAttempts = ref(0)
 const selectedVersion = computed(() => selectedDocument.value?.latest_version ?? null)
 const currentIndexingRecord = computed(
   () =>
-    indexingRecords.value.find((record) => record.is_current && record.status !== 'superseded') ??
+    indexingRecords.value.find((record) => record.is_current && record.status !== 'cancel') ??
     indexingRecords.value[indexingRecords.value.length - 1] ??
     null,
 )
@@ -54,13 +54,13 @@ const allIndexingRecords = computed(() => Object.values(indexingRecordsByVersion
 const publishingMetrics = computed(() => {
   const publishable = documents.value.filter((document) => {
     const record = currentIndexingRecordForDocument(document)
-    return document.status === 'parsed' && record?.status !== 'ready' && !isIndexingActive(record?.status)
+    return document.status === 'parsed' && record?.status !== 'done' && !isIndexingActive(record?.status)
   }).length
   const indexed = documents.value.filter(
-    (document) => currentIndexingRecordForDocument(document)?.status === 'ready',
+    (document) => currentIndexingRecordForDocument(document)?.status === 'done',
   ).length
-  const failedDocuments = documents.value.filter((document) => document.status === 'failed').length
-  const failedRecords = allIndexingRecords.value.filter((record) => record.status === 'failed').length
+  const failedDocuments = documents.value.filter((document) => isDocumentFailed(document.status)).length
+  const failedRecords = allIndexingRecords.value.filter((record) => record.status === 'fail').length
   const running = allIndexingRecords.value.filter((record) => isIndexingActive(record.status)).length
   const failed = Math.max(failedDocuments, failedRecords)
   return [
@@ -93,11 +93,15 @@ const publishingMetrics = computed(() => {
 
 const publishableDocuments = computed(() =>
   documents.value
-    .filter((document) => ['parsed', 'indexed', 'failed', 'uploaded'].includes(document.status))
+    .filter((document) =>
+      ['uploaded', 'upload_fail', 'parsed', 'parse_fail', 'processing', 'completed', 'process_fail'].includes(
+        document.status,
+      ),
+    )
     .slice(0, 8)
     .map((document) => {
       const record = currentIndexingRecordForDocument(document)
-      const isIndexed = record?.status === 'ready'
+      const isIndexed = record?.status === 'done'
       const isIndexing = isIndexingActive(record?.status)
       const displayStatus = documentDisplayStatus(document, isIndexed)
       return {
@@ -237,11 +241,11 @@ async function pollIndexingRecords() {
   indexingPollAttempts.value += 1
   await loadIndexingRecords(true)
   const status = currentIndexingRecord.value?.status
-  if (status === 'ready') {
+  if (status === 'done') {
     noticeMessage.value = '知识库入库完成'
     stopIndexingPolling()
   }
-  if (status === 'failed') {
+  if (status === 'fail') {
     errorMessage.value = currentIndexingRecord.value?.error_message ?? '入库失败'
     stopIndexingPolling()
   }
@@ -292,7 +296,7 @@ function currentIndexingRecordForDocument(document: DocumentListItem | DocumentD
 
 function currentIndexingRecordFromRecords(records: IndexingRecord[]) {
   return (
-    records.find((record) => record.is_current && record.status !== 'superseded') ??
+    records.find((record) => record.is_current && record.status !== 'cancel') ??
     records[records.length - 1]
   )
 }
@@ -322,6 +326,10 @@ function openWorkbench(documentId: string) {
 
 function openChat() {
   void router.push({ name: 'chat' })
+}
+
+function isDocumentFailed(status: string) {
+  return status === 'upload_fail' || status === 'parse_fail' || status === 'process_fail'
 }
 
 function showError(error: unknown) {

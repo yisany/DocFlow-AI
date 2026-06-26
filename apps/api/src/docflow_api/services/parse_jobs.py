@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from docflow_shared import JobStatus
+from docflow_shared import DocumentStatus, JobStatus
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,7 +9,7 @@ from docflow_api.db import DocumentVersion, ParseJob
 EnqueueParseJob = Callable[[str], object]
 
 ACTIVE_PARSE_JOB_STATUSES = frozenset({JobStatus.UPLOADED, JobStatus.PARSING})
-RETRYABLE_PARSE_JOB_STATUSES = frozenset({JobStatus.FAILED})
+RETRYABLE_PARSE_JOB_STATUSES = frozenset({JobStatus.FAIL})
 
 
 def create_parse_job(
@@ -26,6 +26,7 @@ def create_parse_job(
         return active_job
 
     job = ParseJob(document_version_id=document_version_id, status=JobStatus.UPLOADED)
+    document_version.document.status = DocumentStatus.UPLOADED
     session.add(job)
     session.commit()
     session.refresh(job)
@@ -33,7 +34,8 @@ def create_parse_job(
     try:
         enqueue_parse_job(job.id)
     except Exception as exc:
-        job.status = JobStatus.FAILED
+        job.status = JobStatus.FAIL
+        job.document_version.document.status = DocumentStatus.PARSE_FAIL
         job.error_message = sanitize_dispatch_error(exc)
         session.commit()
         session.refresh(job)

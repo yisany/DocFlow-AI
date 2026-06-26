@@ -37,7 +37,7 @@ def process_parse_job(
 
     with session_factory() as session:
         job = load_parse_job(session, parse_job_id)
-        if job.status == JobStatus.PARSED:
+        if job.status == JobStatus.DONE:
             return job
         if job.status not in {JobStatus.UPLOADED, JobStatus.PARSING}:
             raise ParseJobWorkerError(f"parse job is not executable: {job.status}")
@@ -64,17 +64,17 @@ def process_parse_job(
                 ),
             )
             replace_artifacts(session, job, result, storage)
-            job.status = JobStatus.PARSED
+            job.status = JobStatus.DONE
             job.progress_percent = 100
             job.document_version.document.status = DocumentStatus.PARSED
             session.commit()
             session.refresh(job)
             return job
         except Exception as exc:
-            job.status = JobStatus.FAILED
+            job.status = JobStatus.FAIL
             job.progress_percent = 100
             job.error_message = sanitize_error(exc, storage.root)
-            job.document_version.document.status = DocumentStatus.FAILED
+            job.document_version.document.status = DocumentStatus.PARSE_FAIL
             session.commit()
             session.refresh(job)
             return job

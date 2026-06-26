@@ -62,21 +62,21 @@ const downloadableArtifacts = computed(() =>
 )
 const currentIndexingRecord = computed(
   () =>
-    indexingRecords.value.find((record) => record.is_current && record.status !== 'superseded') ??
+    indexingRecords.value.find((record) => record.is_current && record.status !== 'cancel') ??
     indexingRecords.value[indexingRecords.value.length - 1] ??
     null,
 )
 const selectedDocumentDisplayStatus = computed(() =>
-  documentDisplayStatus(selectedDocument.value, currentIndexingRecord.value?.status === 'ready'),
+  documentDisplayStatus(selectedDocument.value, currentIndexingRecord.value?.status === 'done'),
 )
 const canStartParse = computed(
   () =>
     selectedDocument.value !== null &&
-    ['uploaded', 'failed'].includes(selectedDocumentDisplayStatus.value ?? '') &&
+    ['uploaded', 'upload_fail', 'parse_fail'].includes(selectedDocumentDisplayStatus.value ?? '') &&
     currentJob.value?.status !== 'parsing' &&
     !isPolling.value,
 )
-const canRetry = computed(() => currentJob.value?.status === 'failed')
+const canRetry = computed(() => currentJob.value?.status === 'fail')
 
 onMounted(() => {
   void refreshDocuments(route.query.documentId?.toString())
@@ -194,13 +194,13 @@ async function retryCurrentJob() {
 
 async function handlePolledJob(job: ParseJob) {
   currentJob.value = job
-  if (job.status === 'parsed' && selectedDocument.value !== null) {
+  if (job.status === 'done' && selectedDocument.value !== null) {
     noticeMessage.value = '解析完成'
     await refreshDocuments(selectedDocument.value.id)
     await loadArtifacts(selectedDocument.value.id)
     await loadIndexingRecords()
   }
-  if (job.status === 'failed') {
+  if (job.status === 'fail') {
     errorMessage.value = job.error_message ?? '解析失败'
   }
 }

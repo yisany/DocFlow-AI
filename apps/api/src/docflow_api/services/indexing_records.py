@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from docflow_shared import IndexingStatus
+from docflow_shared import DocumentStatus, IndexingStatus
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,10 +13,8 @@ EnqueueIndexingRecord = Callable[[str], object]
 
 ACTIVE_INDEXING_STATUSES = frozenset(
     {
-        IndexingStatus.PENDING,
-        IndexingStatus.SUBMITTING,
-        IndexingStatus.PARSING,
-        IndexingStatus.INDEXING,
+        IndexingStatus.UNSTART,
+        IndexingStatus.RUNNING,
     }
 )
 
@@ -41,18 +39,19 @@ def create_indexing_record(
     *,
     document_version_id: str,
     ragflow_dataset_id: str,
-    status: IndexingStatus = IndexingStatus.PENDING,
+    status: IndexingStatus = IndexingStatus.UNSTART,
     ragflow_document_id: str | None = None,
     ragflow_job_id: str | None = None,
     external_status: str | None = None,
     external_status_snapshot: dict[str, Any] | None = None,
     error_message: str | None = None,
 ) -> IndexingRecord:
-    if session.get(DocumentVersion, document_version_id) is None:
+    document_version = session.get(DocumentVersion, document_version_id)
+    if document_version is None:
         raise IndexingRecordServiceError("document version not found")
 
     record = IndexingRecord(
-        document_version_id=document_version_id,
+        document_version=document_version,
         status=status,
         ragflow_dataset_id=ragflow_dataset_id,
         ragflow_document_id=ragflow_document_id,
@@ -62,6 +61,7 @@ def create_indexing_record(
         error_message=error_message,
     )
     session.add(record)
+    update_document_status_for_indexing_record(record, status)
     session.commit()
     session.refresh(record)
     return record
@@ -78,7 +78,7 @@ def create_indexing_request(
         raise IndexingRecordServiceError("document version not found")
 
     current_record = find_current_indexing_record(session, document_version_id)
-    if current_record is not None and current_record.status != IndexingStatus.FAILED:
+    if current_record is not None and current_record.status != IndexingStatus.FAIL:
         return current_record
     if current_record is not None:
         current_record.is_current = False
@@ -88,12 +88,13 @@ def create_indexing_request(
         session,
         document_version_id=document_version_id,
         ragflow_dataset_id=ragflow_dataset_id,
-        status=IndexingStatus.SUBMITTING,
+        status=IndexingStatus.RUNNING,
     )
     try:
         enqueue_indexing_record(record.id)
     except Exception as exc:
-        record.status = IndexingStatus.FAILED
+        record.status = IndexingStatus.FAIL
+        update_document_status_for_indexing_record(record, IndexingStatus.FAIL)
         record.error_message = sanitize_dispatch_error(exc)
         session.commit()
         session.refresh(record)
@@ -111,7 +112,8 @@ def retry_indexing_request(
     try:
         enqueue_indexing_record(record.id)
     except Exception as exc:
-        record.status = IndexingStatus.FAILED
+        record.status = IndexingStatus.FAIL
+        update_document_status_for_indexing_record(record, IndexingStatus.FAIL)
         record.error_message = sanitize_dispatch_error(exc)
         session.commit()
         session.refresh(record)
@@ -128,7 +130,7 @@ def find_current_indexing_record(
         .where(
             IndexingRecord.document_version_id == document_version_id,
             IndexingRecord.is_current.is_(True),
-            IndexingRecord.status.in_([*ACTIVE_INDEXING_STATUSES, IndexingStatus.READY]),
+            IndexingRecord.status.in_([*ACTIVE_INDEXING_STATUSES, IndexingStatus.DONE]),
         )
         .order_by(IndexingRecord.created_at.desc(), IndexingRecord.id.desc())
     )
@@ -136,7 +138,7 @@ def find_current_indexing_record(
 
 def can_retry_indexing_record(record: IndexingRecord) -> bool:
     return (
-        record.status == IndexingStatus.FAILED
+        record.status == IndexingStatus.FAIL
         and record.retry_count < MAX_INDEXING_RETRY_COUNT
     )
 
@@ -145,12 +147,12 @@ def prepare_indexing_retry(session: Session, record_id: str) -> IndexingRecord:
     record = session.get(IndexingRecord, record_id)
     if record is None:
         raise IndexingRecordServiceError("indexing record not found")
-    if record.status != IndexingStatus.FAILED:
+    if record.status != IndexingStatus.FAIL:
         raise IndexingRecordServiceError("only failed indexing records can be retried")
     if record.retry_count >= MAX_INDEXING_RETRY_COUNT:
         raise IndexingRecordServiceError("indexing retry limit exceeded")
 
-    record.status = IndexingStatus.SUBMITTING
+    record.status = IndexingStatus.RUNNING
     record.retry_count += 1
     record.ragflow_document_id = None
     record.ragflow_job_id = None
@@ -196,7 +198,7 @@ def mark_previous_document_records_superseded(
         )
     )
     for record in records:
-        record.status = IndexingStatus.SUPERSEDED
+        record.status = IndexingStatus.CANCEL
         record.is_current = False
         record.replaced_by_record_id = replacement_record_id
     replacement.is_current = True
@@ -245,8 +247,22 @@ def update_indexing_record_status(
     if external_status_snapshot is not None:
         record.external_status_snapshot = external_status_snapshot
     record.error_message = error_message
-    if status == IndexingStatus.SUPERSEDED:
+    update_document_status_for_indexing_record(record, status)
+    if status == IndexingStatus.CANCEL:
         record.is_current = False
     session.commit()
     session.refresh(record)
     return record
+
+
+def update_document_status_for_indexing_record(
+    record: IndexingRecord,
+    status: IndexingStatus,
+) -> None:
+    document = record.document_version.document
+    if status == IndexingStatus.RUNNING:
+        document.status = DocumentStatus.PROCESSING
+    elif status == IndexingStatus.DONE:
+        document.status = DocumentStatus.COMPLETED
+    elif status == IndexingStatus.FAIL:
+        document.status = DocumentStatus.PROCESS_FAIL
