@@ -19,7 +19,7 @@ const navItems = routes
         <span class="brand-mark">DF</span>
         <span>
           <strong>DocFlow AI</strong>
-          <small>文档知识库工作台 · 顶部导航</small>
+          <small>文档知识库工作台</small>
         </span>
       </RouterLink>
 

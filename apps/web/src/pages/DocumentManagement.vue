@@ -30,8 +30,6 @@ import {
   uploadDocument,
 } from '../api/client'
 import type {
-  Artifact,
-  DocumentDetail,
   DocumentListItem,
   DocumentStatus,
   IndexingRecord,
@@ -43,24 +41,15 @@ import {
   indexingStatusTone,
   type Tone,
 } from '../utils/display'
-
-type DrawerType = 'versions' | 'parse' | 'indexing'
-type ParseDisplayStatus = 'uploaded' | 'parsing' | 'done' | 'fail'
-type DocumentLifecycleStatus = 'active' | 'deleted' | 'disabled' | 'error'
-
-interface DocumentManagementRow {
-  id: string
-  title: string
-  createdAt: string
-  documentStatus: DocumentLifecycleStatus
-  parseStatus: ParseDisplayStatus
-  indexingStatus: string
-  document: DocumentListItem
-  detail: DocumentDetail | null
-  parseJobs: ParseJob[]
-  artifacts: Artifact[]
-  indexingRecords: IndexingRecord[]
-}
+import DocumentIndexingStatusPanel from '../components/document-management/DocumentIndexingStatusPanel.vue'
+import DocumentParseRecordsPanel from '../components/document-management/DocumentParseRecordsPanel.vue'
+import DocumentVersionPanel from '../components/document-management/DocumentVersionPanel.vue'
+import type {
+  DocumentLifecycleStatus,
+  DocumentManagementRow,
+  DrawerType,
+  ParseDisplayStatus,
+} from '../components/document-management/types'
 
 const message = useMessage()
 
@@ -158,27 +147,6 @@ function isInteractiveTableTarget(target: EventTarget | null) {
   return target.closest('button, a, input, textarea, select, [role="button"], .n-checkbox, .n-button') !== null
 }
 
-const metrics = computed(() => {
-  const parseReady = rows.value.filter((row) =>
-    ['uploaded', 'fail'].includes(row.parseStatus),
-  ).length
-  const pendingIndexing = rows.value.filter(
-    (row) => row.parseStatus === 'done' && row.indexingStatus !== 'done',
-  ).length
-  const failed = rows.value.filter(
-    (row) =>
-      row.documentStatus === 'error' ||
-      row.parseStatus === 'fail' ||
-      row.indexingStatus === 'fail',
-  ).length
-  return [
-    { label: '文档总数', value: String(rows.value.length), tone: 'info' as const },
-    { label: '可解析', value: String(parseReady), tone: 'warning' as const },
-    { label: '待入库', value: String(pendingIndexing), tone: 'warning' as const },
-    { label: '异常文档', value: String(failed), tone: failed > 0 ? ('error' as const) : ('success' as const) },
-  ]
-})
-
 const drawerTitle = computed(() => {
   const titles: Record<DrawerType, string> = {
     versions: '版本管理',
@@ -197,7 +165,7 @@ const columns: DataTableColumns<DocumentManagementRow> = [
   {
     title: '文档 ID',
     key: 'id',
-    width: 130,
+    width: 180,
     render(row) {
       return h('span', { class: 'doc-id' }, row.id)
     },
@@ -209,8 +177,7 @@ const columns: DataTableColumns<DocumentManagementRow> = [
     ellipsis: { tooltip: true },
     render(row) {
       return h('div', { class: 'doc-name-cell' }, [
-        h('strong', row.title),
-        h('small', row.detail?.latest_version?.original_filename ?? row.document.latest_version?.original_filename ?? '暂无版本文件'),
+        h('strong', row.detail?.latest_version?.original_filename ?? row.document.latest_version?.original_filename ?? row.title),
       ])
     },
   },
@@ -249,86 +216,13 @@ const columns: DataTableColumns<DocumentManagementRow> = [
   {
     title: '操作',
     key: 'actions',
-    width: 250,
+    width: 260,
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 6, wrap: false }, () => [
         h(NButton, { size: 'small', tertiary: true, onClick: () => openDrawer('versions', row) }, () => '版本管理'),
         h(NButton, { size: 'small', tertiary: true, type: row.parseStatus === 'fail' ? 'error' : 'default', onClick: () => openDrawer('parse', row) }, () => '解析记录'),
         h(NButton, { size: 'small', tertiary: true, type: row.indexingStatus === 'fail' ? 'error' : 'default', onClick: () => openDrawer('indexing', row) }, () => '入库状态'),
-      ])
-    },
-  },
-]
-
-const parseColumns: DataTableColumns<ParseJob> = [
-  { title: '解析任务 ID', key: 'id', minWidth: 150 },
-  {
-    title: '解析状态',
-    key: 'status',
-    width: 110,
-    render(row) {
-      const status = toParseDisplayStatusFromJob(row.status)
-      return renderToneTag(parseStatusLabel(status), parseStatusTone(status))
-    },
-  },
-  { title: '开始时间', key: 'created_at', minWidth: 150, render: (row) => formatDateTime(row.created_at) },
-  { title: '结束时间', key: 'updated_at', minWidth: 150, render: (row) => row.status === 'parsing' ? '-' : formatDateTime(row.updated_at) },
-  { title: '耗时', key: 'duration', width: 90, render: (row) => formatDuration(row.created_at, row.updated_at, row.status === 'parsing') },
-  { title: '错误信息', key: 'error_message', minWidth: 220, ellipsis: { tooltip: true }, render: (row) => row.error_message ?? '-' },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 130,
-    render(row) {
-      return h(NButton, { size: 'small', tertiary: true, onClick: () => handleParseAction(row) }, () =>
-        row.status === 'fail' ? '查看错误' : '重新解析',
-      )
-    },
-  },
-]
-
-const artifactColumns: DataTableColumns<Artifact> = [
-  { title: '产物 ID', key: 'id', minWidth: 150, ellipsis: { tooltip: true } },
-  { title: '产物类型', key: 'artifact_kind', width: 110 },
-  { title: '产物名称', key: 'filename', minWidth: 180, ellipsis: { tooltip: true } },
-  { title: '文件大小', key: 'file_size_bytes', width: 100, render: (row) => formatBytes(row.file_size_bytes) },
-  { title: '创建时间', key: 'created_at', minWidth: 150, render: (row) => formatDateTime(row.created_at) },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 110,
-    render(row) {
-      return h(NButton, { size: 'small', tertiary: true, onClick: () => downloadArtifact(row.id) }, () => '下载产物')
-    },
-  },
-]
-
-const indexingColumns: DataTableColumns<IndexingRecord> = [
-  { title: '入库记录 ID', key: 'id', minWidth: 150, ellipsis: { tooltip: true } },
-  { title: '知识库 ID', key: 'ragflow_dataset_id', minWidth: 130, ellipsis: { tooltip: true } },
-  { title: '远端文档 ID', key: 'ragflow_document_id', minWidth: 130, render: (row) => row.ragflow_document_id ?? '-' },
-  { title: '外部状态', key: 'external_status', width: 110, render: (row) => row.external_status ?? '-' },
-  {
-    title: '当前状态',
-    key: 'status',
-    width: 110,
-    render(row) {
-      return renderToneTag(indexingStatusLabel(row.status), indexingStatusTone(row.status))
-    },
-  },
-  { title: '错误信息', key: 'error_message', minWidth: 180, ellipsis: { tooltip: true }, render: (row) => row.error_message ?? '-' },
-  { title: '创建时间', key: 'created_at', minWidth: 150, render: (row) => formatDateTime(row.created_at) },
-  { title: '更新时间', key: 'updated_at', minWidth: 150, render: (row) => formatDateTime(row.updated_at) },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 150,
-    fixed: 'right',
-    render(row) {
-      return h(NSpace, { size: 6, wrap: false }, () => [
-        h(NButton, { size: 'small', tertiary: true, onClick: () => syncIndexing(row.id) }, () => '同步状态'),
-        h(NButton, { size: 'small', tertiary: true, disabled: row.status !== 'fail', onClick: () => retryIndexing(row.id) }, () => '重试'),
       ])
     },
   },
@@ -793,14 +687,6 @@ function formatDuration(start: string, end: string, active: boolean) {
 
 <template>
   <section class="document-management">
-    <div class="management-metrics">
-      <NCard v-for="metric in metrics" :key="metric.label" :bordered="false" class="metric-card">
-        <span>{{ metric.label }}</span>
-        <strong>{{ metric.value }}</strong>
-        <NTag :type="metric.tone" :bordered="false" size="small">当前统计</NTag>
-      </NCard>
-    </div>
-
     <NCard :bordered="false" class="document-table-card">
       <div class="table-toolbar">
         <div class="toolbar-left">
@@ -916,100 +802,38 @@ function formatDuration(start: string, end: string, active: boolean) {
       </NSpin>
     </NCard>
 
-    <NDrawer :show="isDrawerVisible" width="60%" placement="right" @update:show="closeDrawer">
+    <NDrawer :show="isDrawerVisible" width="85%" placement="right" @update:show="closeDrawer">
       <NDrawerContent :title="drawerTitle" closable>
         <NSpin :show="isDrawerLoading">
-        <div v-if="drawerRow" class="drawer-stack">
-          <NDescriptions label-placement="left" :column="1" bordered size="small">
-            <NDescriptionsItem label="当前文档 ID">{{ drawerRow.id }}</NDescriptionsItem>
-            <NDescriptionsItem label="当前文档名称">{{ drawerRow.title }}</NDescriptionsItem>
-            <NDescriptionsItem label="当前版本号">
-              v{{ drawerRow.detail?.latest_version?.version_number ?? drawerRow.document.latest_version?.version_number ?? '-' }}
-            </NDescriptionsItem>
-          </NDescriptions>
-
-          <template v-if="drawerType === 'versions'">
-            <div class="drawer-section-heading">
-              <h3>版本列表</h3>
-              <p>下载会返回对应原始文件；设为当前版本会复制该版本为最新版本。</p>
-            </div>
-            <NDataTable
-              :columns="[
-                { title: '版本 ID', key: 'id', minWidth: 150 },
-                { title: '版本号', key: 'version_number', width: 90, render: (row: any) => `v${row.version_number}` },
-                { title: '文件名称', key: 'original_filename', minWidth: 180 },
-                { title: '文件大小', key: 'file_size_bytes', width: 100, render: (row: any) => formatBytes(row.file_size_bytes) },
-                { title: '是否当前版本', key: 'current', width: 110, render: (row: any) => row.id === drawerRow?.detail?.latest_version?.id ? '是' : '否' },
-                { title: '创建时间', key: 'created_at', minWidth: 150, render: (row: any) => formatDateTime(row.created_at) },
-                { title: '操作', key: 'actions', width: 230, render: (row: any) => h(NSpace, { size: 6 }, () => [
-                  h(NButton, { size: 'small', tertiary: true, onClick: () => message.info(`版本文件：${row.original_filename}`) }, () => '查看版本'),
-                  h(NButton, { size: 'small', tertiary: true, onClick: () => downloadVersion(row.id) }, () => '下载版本'),
-                  h(NButton, { size: 'small', tertiary: true, disabled: row.id === drawerRow?.detail?.latest_version?.id, onClick: () => setCurrentVersion(row.id) }, () => '设为当前'),
-                ]) },
-              ]"
-              :data="drawerRow.detail?.versions ?? []"
-              :pagination="false"
-              :scroll-x="900"
-            />
-          </template>
-
-          <template v-else-if="drawerType === 'parse'">
-            <div class="drawer-section-heading">
-              <h3>最近解析任务状态</h3>
-              <p>{{ parseStatusLabel(drawerRow.parseStatus) }}。</p>
-            </div>
-            <NDataTable
-              :columns="parseColumns"
-              :data="drawerRow.parseJobs"
-              :pagination="false"
-              :scroll-x="980"
-            />
-            <div class="drawer-section-heading">
-              <h3>解析产物列表</h3>
-              <p v-if="drawerRow.artifacts.length === 0">parse_artifacts 为空，暂无解析产物。</p>
-            </div>
-            <NDataTable
-              :columns="artifactColumns"
-              :data="drawerRow.artifacts"
-              :pagination="false"
-              :scroll-x="900"
-            />
-          </template>
-
-          <template v-else>
-            <NDescriptions label-placement="left" :column="1" bordered size="small">
-              <NDescriptionsItem label="知识库标识">
-                {{ latestIndexingRecord?.ragflow_dataset_id ?? '暂无入库记录' }}
-              </NDescriptionsItem>
-              <NDescriptionsItem label="远端文档 ID">
-                {{ latestIndexingRecord?.ragflow_document_id ?? '-' }}
-              </NDescriptionsItem>
-              <NDescriptionsItem label="外部状态">
-                {{ latestIndexingRecord?.external_status ?? '-' }}
-              </NDescriptionsItem>
-              <NDescriptionsItem label="当前入库状态">
-                {{ indexingStatusDisplayLabel(drawerRow.indexingStatus) }}
-              </NDescriptionsItem>
-              <NDescriptionsItem label="错误信息">
-                {{ latestIndexingRecord?.error_message ?? '-' }}
-              </NDescriptionsItem>
-              <NDescriptionsItem label="更新时间">
-                {{ latestIndexingRecord?.updated_at ? formatDateTime(latestIndexingRecord.updated_at) : '-' }}
-              </NDescriptionsItem>
-            </NDescriptions>
-            <div class="drawer-section-heading">
-              <h3>入库记录列表</h3>
-              <p v-if="drawerRow.indexingRecords.length === 0">暂无入库记录。</p>
-              <p v-else-if="drawerRow.indexingStatus === 'done'">入库完成，该文档可用于问答。</p>
-            </div>
-            <NDataTable
-              :columns="indexingColumns"
-              :data="drawerRow.indexingRecords"
-              :pagination="false"
-              :scroll-x="1200"
-            />
-          </template>
-        </div>
+          <DocumentVersionPanel
+            v-if="drawerRow && drawerType === 'versions'"
+            :row="drawerRow"
+            :format-bytes="formatBytes"
+            :format-date-time="formatDateTime"
+            @view-version="(filename) => message.info(`版本文件：${filename}`)"
+            @download-version="downloadVersion"
+            @set-current-version="setCurrentVersion"
+          />
+          <DocumentParseRecordsPanel
+            v-else-if="drawerRow && drawerType === 'parse'"
+            :row="drawerRow"
+            :format-bytes="formatBytes"
+            :format-date-time="formatDateTime"
+            :format-duration="formatDuration"
+            :parse-status-label="parseStatusLabel"
+            :parse-status-tone="parseStatusTone"
+            @parse-action="handleParseAction"
+            @download-artifact="downloadArtifact"
+          />
+          <DocumentIndexingStatusPanel
+            v-else-if="drawerRow"
+            :row="drawerRow"
+            :latest-record="latestIndexingRecord"
+            :format-date-time="formatDateTime"
+            :indexing-status-display-label="indexingStatusDisplayLabel"
+            @sync-indexing="syncIndexing"
+            @retry-indexing="retryIndexing"
+          />
         </NSpin>
       </NDrawerContent>
     </NDrawer>
@@ -1162,28 +986,6 @@ function formatDuration(start: string, end: string, active: boolean) {
 .doc-name-cell small {
   color: var(--muted);
   font-size: 12px;
-}
-
-.drawer-stack {
-  display: grid;
-  gap: 16px;
-}
-
-.drawer-section-heading {
-  display: grid;
-  gap: 6px;
-}
-
-.drawer-section-heading h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.drawer-section-heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
 }
 
 @media (max-width: 980px) {
