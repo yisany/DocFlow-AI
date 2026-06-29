@@ -41,9 +41,11 @@ packages = [
   "apps/worker/src/docflow_worker",
   "packages/document_parser/src/document_parser",
   "packages/docx_parser/src/docx_parser",
+  "packages/markdown_parser/src/markdown_parser",
   "packages/ragflow_client/src/ragflow_client",
   "packages/shared/src/docflow_shared",
   "packages/storage/src/docflow_storage",
+  "packages/text_parser/src/text_parser",
 ]
 
 [tool.pytest.ini_options]
@@ -53,9 +55,11 @@ pythonpath = [
   "apps/worker/src",
   "packages/document_parser/src",
   "packages/docx_parser/src",
+  "packages/markdown_parser/src",
   "packages/ragflow_client/src",
   "packages/shared/src",
   "packages/storage/src",
+  "packages/text_parser/src",
 ]
 
 [tool.ruff]

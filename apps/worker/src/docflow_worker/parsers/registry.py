@@ -9,6 +9,8 @@ from document_parser import (
     ProfileProcessor,
 )
 from docx_parser import DocxParser, profile_processors
+from markdown_parser import MarkdownParser
+from text_parser import TextParser
 
 
 class ParserRegistryError(ValueError):
@@ -25,6 +27,7 @@ class ParserRegistry:
         self._parsers_by_id: dict[str, DocumentParser] = {}
         self._capabilities_by_id: dict[str, ParserCapability] = {}
         self._parser_ids_by_extension: dict[str, list[str]] = {}
+        self._parser_ids_by_format: dict[str, list[str]] = {}
 
     def register(
         self,
@@ -37,15 +40,15 @@ class ParserRegistry:
         if parser.parser_id in self._parsers_by_id:
             raise ParserRegistryError(f"parser already registered: {parser.parser_id}")
 
-        parser_formats = {
-            normalize_extension(item).removeprefix(".")
-            for item in parser.supported_extensions
-        }
-        if parser_formats != set(capability.supported_formats):
-            raise ParserRegistryError("parser extensions do not match supported formats")
+        format_name = getattr(parser, "format", None)
+        if format_name is None and len(capability.supported_formats) == 1:
+            format_name = next(iter(capability.supported_formats))
+        if format_name not in capability.supported_formats:
+            raise ParserRegistryError("parser format does not match supported formats")
 
         self._parsers_by_id[parser.parser_id] = parser
         self._capabilities_by_id[parser.parser_id] = capability
+        self._parser_ids_by_format.setdefault(format_name, []).append(parser.parser_id)
         for extension in parser.supported_extensions:
             normalized = normalize_extension(extension)
             self._parser_ids_by_extension.setdefault(normalized, []).append(parser.parser_id)
@@ -65,8 +68,9 @@ class ParserRegistry:
         return tuple(self._parsers_by_id[parser_id] for parser_id in parser_ids)
 
     def capabilities_for_format(self, format: str) -> tuple[ParserCapability, ...]:
-        extension = normalize_extension(format)
-        parser_ids = self._parser_ids_by_extension.get(extension, ())
+        parser_ids = self._parser_ids_by_format.get(format, ())
+        if not parser_ids and format.startswith("."):
+            parser_ids = self._parser_ids_by_extension.get(normalize_extension(format), ())
         return tuple(self._capabilities_by_id[parser_id] for parser_id in parser_ids)
 
     def get_capability(self, parser_id: str) -> ParserCapability:
@@ -121,6 +125,8 @@ class ProfileRegistry:
 def default_parser_registry() -> ParserRegistry:
     registry = ParserRegistry()
     registry.register(DocxParser())
+    registry.register(MarkdownParser())
+    registry.register(TextParser())
     return registry
 
 

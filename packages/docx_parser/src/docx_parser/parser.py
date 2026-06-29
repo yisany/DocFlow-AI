@@ -18,6 +18,7 @@ class DocxParser:
     """Run the DOCX pipeline through the format-neutral parser protocol."""
 
     parser_id = "docx"
+    format = "docx"
     supported_extensions = frozenset({".docx"})
     capability = ParserCapability(
         parser_id="docx",
