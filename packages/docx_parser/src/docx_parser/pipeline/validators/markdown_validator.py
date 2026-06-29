@@ -12,7 +12,10 @@ from docx_parser.pipeline.processors.markdown_structure import (
 
 
 def validate_markdown(
-    output_dir: Path, markdown_name: str = "README.md", require_pages: bool = False
+    output_dir: Path,
+    markdown_name: str = "README.md",
+    require_pages: bool = False,
+    require_sections: bool = True,
 ) -> None:
     md_path = output_dir / markdown_name
     if not md_path.exists():
@@ -22,7 +25,7 @@ def validate_markdown(
         raise ValueError(f"{markdown_name} 为空")
     if not re.search(r"^#\s+", text, flags=re.MULTILINE):
         raise ValueError(f"{markdown_name} 缺少一级标题")
-    if not re.search(r"^##\s+", text, flags=re.MULTILINE):
+    if require_sections and not re.search(r"^##\s+", text, flags=re.MULTILINE):
         raise ValueError(f"{markdown_name} 缺少正文章节")
     assets_dir = output_dir / "assets"
     if not assets_dir.exists():

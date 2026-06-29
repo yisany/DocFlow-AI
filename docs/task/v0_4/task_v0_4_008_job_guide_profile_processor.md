@@ -3,7 +3,7 @@
 ## 1. 文档信息
 - 版本：v0.4
 - Task 编号：008
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 feature：`docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`

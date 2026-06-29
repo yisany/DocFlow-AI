@@ -1,5 +1,5 @@
 from document_parser.capabilities import ParserCapability, ProfileCapability, ProfileProcessor
-from document_parser.contracts import DocumentParser
+from document_parser.contracts import DocumentExtractor, DocumentParser
 from document_parser.extracted import (
     BlockType,
     ExtractedBlock,
@@ -34,6 +34,7 @@ __all__ = [
     "ClassificationResult",
     "ClassificationSource",
     "DocumentParser",
+    "DocumentExtractor",
     "ExtractedBlock",
     "ExtractedDocument",
     "ExtractedMedia",
