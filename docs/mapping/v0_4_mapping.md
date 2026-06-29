@@ -27,10 +27,10 @@
 | Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 007 | `docs/task/v0_4/task_v0_4_007_generic_profile_processor.md` | `docs/status/v0_4/status_task_v0_4_007_generic_profile_processor.md` | done |
 | Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 008 | `docs/task/v0_4/task_v0_4_008_job_guide_profile_processor.md` | `docs/status/v0_4/status_task_v0_4_008_job_guide_profile_processor.md` | done |
 | Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 009 | `docs/task/v0_4/task_v0_4_009_docx_profile_regression.md` | `docs/status/v0_4/status_task_v0_4_009_docx_profile_regression.md` | done |
-| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 010 | `docs/task/v0_4/task_v0_4_010_rule_document_classifier.md` | `docs/status/v0_4/status_task_v0_4_010_rule_document_classifier.md` | draft |
-| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 011 | `docs/task/v0_4/task_v0_4_011_optional_llm_classifier.md` | `docs/status/v0_4/status_task_v0_4_011_optional_llm_classifier.md` | draft |
-| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 012 | `docs/task/v0_4/task_v0_4_012_deterministic_parser_router.md` | `docs/status/v0_4/status_task_v0_4_012_deterministic_parser_router.md` | draft |
-| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 013 | `docs/task/v0_4/task_v0_4_013_classifier_router_tests.md` | `docs/status/v0_4/status_task_v0_4_013_classifier_router_tests.md` | draft |
+| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 010 | `docs/task/v0_4/task_v0_4_010_rule_document_classifier.md` | `docs/status/v0_4/status_task_v0_4_010_rule_document_classifier.md` | done |
+| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 011 | `docs/task/v0_4/task_v0_4_011_optional_llm_classifier.md` | `docs/status/v0_4/status_task_v0_4_011_optional_llm_classifier.md` | done |
+| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 012 | `docs/task/v0_4/task_v0_4_012_deterministic_parser_router.md` | `docs/status/v0_4/status_task_v0_4_012_deterministic_parser_router.md` | done |
+| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 013 | `docs/task/v0_4/task_v0_4_013_classifier_router_tests.md` | `docs/status/v0_4/status_task_v0_4_013_classifier_router_tests.md` | done |
 | Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | Task 014 | `docs/task/v0_4/task_v0_4_014_markdown_preflight_parser.md` | `docs/status/v0_4/status_task_v0_4_014_markdown_preflight_parser.md` | draft |
 | Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | Task 015 | `docs/task/v0_4/task_v0_4_015_text_preflight_parser.md` | `docs/status/v0_4/status_task_v0_4_015_text_preflight_parser.md` | draft |
 | Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | Task 016 | `docs/task/v0_4/task_v0_4_016_lightweight_format_contract_tests.md` | `docs/status/v0_4/status_task_v0_4_016_lightweight_format_contract_tests.md` | draft |
@@ -54,8 +54,8 @@
 
 | 类型 | 总数 | draft | ready | done |
 | --- | --- | --- | --- | --- |
-| Feature | 7 | 5 | 0 | 2 |
-| Task | 27 | 18 | 0 | 9 |
+| Feature | 7 | 4 | 0 | 3 |
+| Task | 27 | 14 | 0 | 13 |
 
 ## 6. 备注
 

@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：003
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_classifier_router`
@@ -42,10 +42,10 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 010 | `docs/task/v0_4/task_v0_4_010_rule_document_classifier.md` | 本地规则分类 | draft |
-| 011 | `docs/task/v0_4/task_v0_4_011_optional_llm_classifier.md` | 可选 LLM 分类 | draft |
-| 012 | `docs/task/v0_4/task_v0_4_012_deterministic_parser_router.md` | 确定性路由 | draft |
-| 013 | `docs/task/v0_4/task_v0_4_013_classifier_router_tests.md` | 分类路由测试 | draft |
+| 010 | `docs/task/v0_4/task_v0_4_010_rule_document_classifier.md` | 本地规则分类 | done |
+| 011 | `docs/task/v0_4/task_v0_4_011_optional_llm_classifier.md` | 可选 LLM 分类 | done |
+| 012 | `docs/task/v0_4/task_v0_4_012_deterministic_parser_router.md` | 确定性路由 | done |
+| 013 | `docs/task/v0_4/task_v0_4_013_classifier_router_tests.md` | 分类路由测试 | done |
 
 ## 8. 依赖关系
 
