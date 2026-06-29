@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：001
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_classification_routing_contract`
@@ -42,11 +42,11 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 001 | `docs/task/v0_4/task_v0_4_001_machine_identifiers_capabilities.md` | 标识、Capability、UserAction | draft |
-| 002 | `docs/task/v0_4/task_v0_4_002_preflight_classification_routing_models.md` | 预检、分类、路由和错误模型 | draft |
-| 003 | `docs/task/v0_4/task_v0_4_003_extracted_document_block_contract.md` | 有序 Block 契约 | draft |
-| 004 | `docs/task/v0_4/task_v0_4_004_parser_profile_registry_contract.md` | 双注册表与能力匹配 | draft |
-| 005 | `docs/task/v0_4/task_v0_4_005_contract_tests_compatibility_migration.md` | 契约测试与兼容迁移 | draft |
+| 001 | `docs/task/v0_4/task_v0_4_001_machine_identifiers_capabilities.md` | 标识、Capability、UserAction | done |
+| 002 | `docs/task/v0_4/task_v0_4_002_preflight_classification_routing_models.md` | 预检、分类、路由和错误模型 | done |
+| 003 | `docs/task/v0_4/task_v0_4_003_extracted_document_block_contract.md` | 有序 Block 契约 | done |
+| 004 | `docs/task/v0_4/task_v0_4_004_parser_profile_registry_contract.md` | 双注册表与能力匹配 | done |
+| 005 | `docs/task/v0_4/task_v0_4_005_contract_tests_compatibility_migration.md` | 契约测试与兼容迁移 | done |
 
 ## 8. 依赖关系
 

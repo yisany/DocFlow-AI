@@ -10,6 +10,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_prefix="DOCFLOW_",
         extra="ignore",
+        populate_by_name=True,
     )
 
     env: str = "development"

@@ -5,6 +5,7 @@ from docflow_shared.status import (
     JobStatus,
     MessageRole,
     MessageStatus,
+    UserAction,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "JobStatus",
     "MessageRole",
     "MessageStatus",
+    "UserAction",
 ]

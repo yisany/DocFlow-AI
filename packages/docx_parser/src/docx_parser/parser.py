@@ -1,6 +1,11 @@
 from pathlib import Path
 
-from document_parser import ParseOptions, ParseResult
+from document_parser import (
+    ExtractionCapability,
+    ParseOptions,
+    ParserCapability,
+    ParseResult,
+)
 
 from docx_parser.pipeline.convert import convert_document
 
@@ -10,6 +15,35 @@ class DocxParser:
 
     parser_id = "docx"
     supported_extensions = frozenset({".docx"})
+    capability = ParserCapability(
+        parser_id="docx",
+        supported_formats=frozenset({"docx"}),
+        extraction_capabilities=frozenset(
+            {
+                ExtractionCapability.HEADINGS,
+                ExtractionCapability.PARAGRAPHS,
+                ExtractionCapability.LISTS,
+                ExtractionCapability.TABLES_STRUCTURED,
+                ExtractionCapability.MEDIA_REF,
+                ExtractionCapability.MEDIA_EXTRACT,
+                ExtractionCapability.SOURCE_LOCATION,
+                ExtractionCapability.METADATA,
+            }
+        ),
+        supported_options=frozenset(
+            {
+                "create_zip",
+                "dpi",
+                "keep_intermediate",
+                "keep_temp",
+                "profile",
+                "render_pages",
+                "title",
+                "use_llm",
+            }
+        ),
+        parser_version="1",
+    )
 
     def supports(self, source_path: Path) -> bool:
         return source_path.suffix.lower() in self.supported_extensions
