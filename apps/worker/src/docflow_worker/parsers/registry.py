@@ -8,7 +8,7 @@ from document_parser import (
     ProfileCapability,
     ProfileProcessor,
 )
-from docx_parser import DocxParser
+from docx_parser import DocxParser, profile_processors
 
 
 class ParserRegistryError(ValueError):
@@ -121,6 +121,13 @@ class ProfileRegistry:
 def default_parser_registry() -> ParserRegistry:
     registry = ParserRegistry()
     registry.register(DocxParser())
+    return registry
+
+
+def default_profile_registry() -> ProfileRegistry:
+    registry = ProfileRegistry()
+    for processor in profile_processors():
+        registry.register(processor)
     return registry
 
 

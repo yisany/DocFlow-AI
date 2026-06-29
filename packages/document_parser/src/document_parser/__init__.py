@@ -1,4 +1,13 @@
 from document_parser.capabilities import ParserCapability, ProfileCapability, ProfileProcessor
+from document_parser.classification import (
+    ClassificationEvidence,
+    DocumentClassificationService,
+    LlmClassificationClient,
+    LlmClassifierConfig,
+    LlmDocumentClassifier,
+    RuleClassifierConfig,
+    RuleDocumentClassifier,
+)
 from document_parser.contracts import DocumentExtractor, DocumentParser
 from document_parser.extracted import (
     BlockType,
@@ -25,6 +34,7 @@ from document_parser.routing import (
     PipelineStage,
     PreflightResult,
     RoutingDecision,
+    RoutingRequest,
     RoutingSnapshot,
     RoutingSource,
 )
@@ -33,6 +43,8 @@ __all__ = [
     "BlockType",
     "ClassificationResult",
     "ClassificationSource",
+    "ClassificationEvidence",
+    "DocumentClassificationService",
     "DocumentParser",
     "DocumentExtractor",
     "ExtractedBlock",
@@ -40,6 +52,9 @@ __all__ = [
     "ExtractedMedia",
     "ExtractedTable",
     "ExtractionCapability",
+    "LlmClassificationClient",
+    "LlmClassifierConfig",
+    "LlmDocumentClassifier",
     "OverrideMode",
     "ParseOptions",
     "ParseResult",
@@ -50,11 +65,14 @@ __all__ = [
     "ProfileCapability",
     "ProfileProcessor",
     "RoutingDecision",
+    "RoutingRequest",
     "RoutingSnapshot",
     "RoutingSource",
     "SourceLocation",
     "SourceLocationKind",
     "SourceSpan",
+    "RuleClassifierConfig",
+    "RuleDocumentClassifier",
     "validate_document_type",
     "validate_parser_id",
     "validate_profile",

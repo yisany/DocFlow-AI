@@ -32,6 +32,43 @@ class OverrideMode(StrEnum):
     PARSER_PROFILE = "parser_profile"
 
 
+@dataclass(frozen=True, slots=True)
+class RoutingRequest:
+    format: str
+    classification_result: "ClassificationResult"
+    override_mode: OverrideMode = OverrideMode.NONE
+    document_type: str | None = None
+    profile: str | None = None
+    parser_id: str | None = None
+    default_profile: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.format:
+            raise ValueError("format must not be empty")
+        if not isinstance(self.override_mode, OverrideMode):
+            raise ValueError("override_mode must be an OverrideMode")
+        if self.document_type is not None:
+            validate_document_type(self.document_type)
+        if self.profile is not None:
+            validate_profile(self.profile)
+        if self.parser_id is not None:
+            validate_parser_id(self.parser_id)
+        if self.default_profile is not None:
+            validate_profile(self.default_profile)
+        if self.override_mode is OverrideMode.NONE:
+            if any((self.document_type, self.profile, self.parser_id)):
+                raise ValueError("override values require an override_mode")
+        elif self.override_mode is OverrideMode.DOCUMENT_TYPE:
+            if self.document_type is None or self.profile is not None or self.parser_id is not None:
+                raise ValueError("document_type override only accepts document_type")
+        elif self.override_mode is OverrideMode.PROFILE:
+            if self.profile is None or self.parser_id is not None:
+                raise ValueError("profile override requires profile without parser_id")
+        elif self.override_mode is OverrideMode.PARSER_PROFILE:
+            if self.profile is None or self.parser_id is None:
+                raise ValueError("parser_profile override requires parser_id and profile")
+
+
 class PipelineStage(StrEnum):
     FORMAT_VALIDATION_FAILED = "format_validation_failed"
     PREFLIGHT_FAILED = "preflight_failed"
