@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：004
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_markdown_text_parsers`
@@ -41,9 +41,9 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 014 | `docs/task/v0_4/task_v0_4_014_markdown_preflight_parser.md` | Markdown Probe/Parser | draft |
-| 015 | `docs/task/v0_4/task_v0_4_015_text_preflight_parser.md` | TXT Probe/Parser | draft |
-| 016 | `docs/task/v0_4/task_v0_4_016_lightweight_format_contract_tests.md` | 跨格式契约测试 | draft |
+| 014 | `docs/task/v0_4/task_v0_4_014_markdown_preflight_parser.md` | Markdown Probe/Parser | done |
+| 015 | `docs/task/v0_4/task_v0_4_015_text_preflight_parser.md` | TXT Probe/Parser | done |
+| 016 | `docs/task/v0_4/task_v0_4_016_lightweight_format_contract_tests.md` | 跨格式契约测试 | done |
 
 ## 8. 依赖关系
 

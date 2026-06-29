@@ -47,11 +47,13 @@ class FakeProcessor:
         return document
 
 
-def test_default_parser_registry_contains_only_docx_parser() -> None:
+def test_default_parser_registry_contains_supported_v04_parsers() -> None:
     registry = default_parser_registry()
 
-    assert registry.registered_extensions() == (".docx",)
+    assert registry.registered_extensions() == (".docx", ".markdown", ".md", ".txt")
     assert registry.get_for_path(Path("manual.docx")).parser_id == "docx"
+    assert registry.get_for_path(Path("notes.md")).parser_id == "markdown"
+    assert registry.get_for_path(Path("notes.txt")).parser_id == "text"
 
 
 def test_parser_registry_rejects_unknown_extension() -> None:
