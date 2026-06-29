@@ -91,6 +91,7 @@ class ExtractedMedia:
     resource_id: str
     media_type: str
     source_name: str | None = None
+    content: bytes | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:

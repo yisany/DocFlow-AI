@@ -1,13 +1,17 @@
 from pathlib import Path
 
 from document_parser import (
-    ExtractionCapability,
+    ExtractedDocument,
     ParseOptions,
     ParserCapability,
     ParseResult,
+    PreflightResult,
 )
 
+from docx_parser.extractor import DOCX_EXTRACTION_CAPABILITIES, extract_docx
 from docx_parser.pipeline.convert import convert_document
+from docx_parser.pipeline.processors.profiles import get_profile_processor
+from docx_parser.preflight import DocxProbeLimits, probe_docx
 
 
 class DocxParser:
@@ -18,18 +22,7 @@ class DocxParser:
     capability = ParserCapability(
         parser_id="docx",
         supported_formats=frozenset({"docx"}),
-        extraction_capabilities=frozenset(
-            {
-                ExtractionCapability.HEADINGS,
-                ExtractionCapability.PARAGRAPHS,
-                ExtractionCapability.LISTS,
-                ExtractionCapability.TABLES_STRUCTURED,
-                ExtractionCapability.MEDIA_REF,
-                ExtractionCapability.MEDIA_EXTRACT,
-                ExtractionCapability.SOURCE_LOCATION,
-                ExtractionCapability.METADATA,
-            }
-        ),
+        extraction_capabilities=DOCX_EXTRACTION_CAPABILITIES,
         supported_options=frozenset(
             {
                 "create_zip",
@@ -48,6 +41,14 @@ class DocxParser:
     def supports(self, source_path: Path) -> bool:
         return source_path.suffix.lower() in self.supported_extensions
 
+    def probe(
+        self, source_path: Path, limits: DocxProbeLimits | None = None
+    ) -> PreflightResult:
+        return probe_docx(source_path, limits)
+
+    def extract(self, source_path: Path) -> ExtractedDocument:
+        return extract_docx(source_path)
+
     def parse(
         self,
         source_path: Path,
@@ -63,6 +64,8 @@ class DocxParser:
         if options.dpi <= 0:
             raise ValueError("ParseOptions.dpi must be greater than zero")
 
+        profile = options.profile or "job-guide"
+        get_profile_processor(profile)
         conversion = convert_document(
             input_file=source_path,
             output_dir=output_dir,
@@ -74,7 +77,7 @@ class DocxParser:
             keep_intermediate=options.keep_intermediate,
             llm_rewrite=options.use_llm,
             no_llm=not options.use_llm,
-            profile=options.profile or "job-guide",
+            profile=profile,
             dpi=options.dpi,
         )
 
@@ -92,9 +95,9 @@ class DocxParser:
             primary_markdown=conversion.markdown_path,
             artifacts=tuple(artifacts),
             metadata={
-                "profile": options.profile or "job-guide",
+                "profile": profile,
                 "render_pages": options.render_pages,
-                "llm_enabled": options.use_llm,
+                "llm_enabled": options.use_llm and profile == "job-guide",
                 "zip_created": conversion.zip_path is not None,
                 "assets_dir": str(conversion.assets_dir),
                 "knowledge_markdown": str(conversion.kb_markdown_path),

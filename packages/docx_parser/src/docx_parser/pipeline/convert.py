@@ -22,11 +22,12 @@ from docx_parser.pipeline.processors.kb_enhancer import run_kb_enhancement_pipel
 from docx_parser.pipeline.processors.layout_context_mapper import build_layout_context_outputs
 from docx_parser.pipeline.processors.llm_rewriter import rewrite_with_llm_pipeline
 from docx_parser.pipeline.processors.markdown_structure import add_parent_section_overviews
+from docx_parser.pipeline.processors.profiles import get_profile_processor
 from docx_parser.pipeline.processors.ragflow_cleanup import cleanup_empty_sections_from_file
 from docx_parser.pipeline.processors.ragflow_markdown_builder import (
     build_ragflow_markdown_from_file,
 )
-from docx_parser.pipeline.processors.structure_parser import parse_structure, structure_to_markdown
+from docx_parser.pipeline.processors.structure_parser import structure_to_markdown
 from docx_parser.pipeline.processors.text_cleaner import clean_markdown
 from docx_parser.pipeline.validators.markdown_validator import validate_json_file, validate_markdown
 from docx_parser.pipeline.writers.markdown_writer import build_readme
@@ -102,6 +103,8 @@ def convert_document(
 
     input_file = input_file.resolve()
     output_dir = output_dir.resolve()
+    profile_processor = get_profile_processor(profile)
+    llm_active = llm_rewrite and not no_llm and profile == "job-guide"
 
     print(f"待转换文件：{input_file}")
     print(f"输出目录：{output_dir}")
@@ -202,16 +205,16 @@ def convert_document(
         cleaned_md_path.write_text(cleaned, encoding="utf-8")
 
         print_step(6, "解析文档结构", doc_title)
-        structure = parse_structure(cleaned, title=doc_title, profile=profile)
+        structure = profile_processor.build_structure(cleaned, title=doc_title)
         structure_json_path.write_text(
             json.dumps(structure, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
         print_step(
-            7, "生成 Markdown 正文", "LLM 重组" if llm_rewrite and not no_llm else "规则重组"
+            7, "生成 Markdown 正文", "LLM 重组" if llm_active else "规则重组"
         )
         llm_result = None
-        if llm_rewrite and not no_llm:
+        if llm_active:
             llm_result = rewrite_with_llm_pipeline(
                 cleaned_markdown=cleaned,
                 assets=assets,
@@ -233,8 +236,12 @@ def convert_document(
             body_markdown = llm_result.final_markdown
         else:
             # 没启用 LLM 或 LLM 没有返回内容时，使用本地结构化结果保证可离线产出。
-            body_markdown = structure_to_markdown(structure)
-            if llm_rewrite:
+            body_markdown = (
+                structure_to_markdown(structure)
+                if profile == "job-guide"
+                else profile_processor.render_markdown(structure)
+            )
+            if llm_active:
                 rewritten_md_path.write_text(body_markdown, encoding="utf-8")
 
         markdown = build_readme(
@@ -276,7 +283,7 @@ def convert_document(
             intermediate_dir=intermediate_dir,
             readme_markdown=markdown,
             document_meta=document_meta,
-            llm_enabled=llm_rewrite and not no_llm,
+            llm_enabled=llm_active,
             source_image_context_map=layout_context_outputs["source_image_context_map"],
             layout_context_report=layout_context_outputs["layout_context_report"],
             kb_markdown_name=kb_markdown_name,
@@ -320,10 +327,21 @@ def convert_document(
             require_pages=render_page_images
             and bool(normalized.pdf_path)
             and not page_render_warning,
+            require_sections=profile == "job-guide",
         )
-        validate_markdown(output_dir, markdown_name=kb_markdown_name, require_pages=False)
+        validate_markdown(
+            output_dir,
+            markdown_name=kb_markdown_name,
+            require_pages=False,
+            require_sections=profile == "job-guide",
+        )
         if ragflow_markdown_path.exists():
-            validate_markdown(output_dir, markdown_name=ragflow_markdown_name, require_pages=False)
+            validate_markdown(
+                output_dir,
+                markdown_name=ragflow_markdown_name,
+                require_pages=False,
+                require_sections=profile == "job-guide",
+            )
         validate_json_file(images_json_path)
         validate_json_file(chunks_json_path)
         validate_json_file(ragflow_cleanup_report_path)

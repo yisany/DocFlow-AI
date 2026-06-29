@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：002
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_docx_job_guide_profile`
@@ -42,10 +42,10 @@ DOCX Parser 只生成格式无关 ExtractedDocument；Processor 根据 Profile �
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 006 | `docs/task/v0_4/task_v0_4_006_docx_preflight_extraction.md` | DOCX Probe 与提取 | draft |
-| 007 | `docs/task/v0_4/task_v0_4_007_generic_profile_processor.md` | Generic Processor | draft |
-| 008 | `docs/task/v0_4/task_v0_4_008_job_guide_profile_processor.md` | JobGuideProcessor | draft |
-| 009 | `docs/task/v0_4/task_v0_4_009_docx_profile_regression.md` | DOCX 回归 | draft |
+| 006 | `docs/task/v0_4/task_v0_4_006_docx_preflight_extraction.md` | DOCX Probe 与提取 | done |
+| 007 | `docs/task/v0_4/task_v0_4_007_generic_profile_processor.md` | Generic Processor | done |
+| 008 | `docs/task/v0_4/task_v0_4_008_job_guide_profile_processor.md` | JobGuideProcessor | done |
+| 009 | `docs/task/v0_4/task_v0_4_009_docx_profile_regression.md` | DOCX 回归 | done |
 
 ## 8. 依赖关系
 

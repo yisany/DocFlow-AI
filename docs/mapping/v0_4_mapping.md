@@ -23,10 +23,10 @@
 | Feature 001 | `docs/feature/v0_4/feature_v0_4_001_classification_routing_contract.md` | Task 003 | `docs/task/v0_4/task_v0_4_003_extracted_document_block_contract.md` | `docs/status/v0_4/status_task_v0_4_003_extracted_document_block_contract.md` | done |
 | Feature 001 | `docs/feature/v0_4/feature_v0_4_001_classification_routing_contract.md` | Task 004 | `docs/task/v0_4/task_v0_4_004_parser_profile_registry_contract.md` | `docs/status/v0_4/status_task_v0_4_004_parser_profile_registry_contract.md` | done |
 | Feature 001 | `docs/feature/v0_4/feature_v0_4_001_classification_routing_contract.md` | Task 005 | `docs/task/v0_4/task_v0_4_005_contract_tests_compatibility_migration.md` | `docs/status/v0_4/status_task_v0_4_005_contract_tests_compatibility_migration.md` | done |
-| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 006 | `docs/task/v0_4/task_v0_4_006_docx_preflight_extraction.md` | `docs/status/v0_4/status_task_v0_4_006_docx_preflight_extraction.md` | draft |
-| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 007 | `docs/task/v0_4/task_v0_4_007_generic_profile_processor.md` | `docs/status/v0_4/status_task_v0_4_007_generic_profile_processor.md` | draft |
-| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 008 | `docs/task/v0_4/task_v0_4_008_job_guide_profile_processor.md` | `docs/status/v0_4/status_task_v0_4_008_job_guide_profile_processor.md` | draft |
-| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 009 | `docs/task/v0_4/task_v0_4_009_docx_profile_regression.md` | `docs/status/v0_4/status_task_v0_4_009_docx_profile_regression.md` | draft |
+| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 006 | `docs/task/v0_4/task_v0_4_006_docx_preflight_extraction.md` | `docs/status/v0_4/status_task_v0_4_006_docx_preflight_extraction.md` | done |
+| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 007 | `docs/task/v0_4/task_v0_4_007_generic_profile_processor.md` | `docs/status/v0_4/status_task_v0_4_007_generic_profile_processor.md` | done |
+| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 008 | `docs/task/v0_4/task_v0_4_008_job_guide_profile_processor.md` | `docs/status/v0_4/status_task_v0_4_008_job_guide_profile_processor.md` | done |
+| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | Task 009 | `docs/task/v0_4/task_v0_4_009_docx_profile_regression.md` | `docs/status/v0_4/status_task_v0_4_009_docx_profile_regression.md` | done |
 | Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 010 | `docs/task/v0_4/task_v0_4_010_rule_document_classifier.md` | `docs/status/v0_4/status_task_v0_4_010_rule_document_classifier.md` | draft |
 | Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 011 | `docs/task/v0_4/task_v0_4_011_optional_llm_classifier.md` | `docs/status/v0_4/status_task_v0_4_011_optional_llm_classifier.md` | draft |
 | Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | Task 012 | `docs/task/v0_4/task_v0_4_012_deterministic_parser_router.md` | `docs/status/v0_4/status_task_v0_4_012_deterministic_parser_router.md` | draft |
@@ -54,8 +54,8 @@
 
 | 类型 | 总数 | draft | ready | done |
 | --- | --- | --- | --- | --- |
-| Feature | 7 | 6 | 0 | 1 |
-| Task | 27 | 22 | 0 | 5 |
+| Feature | 7 | 5 | 0 | 2 |
+| Task | 27 | 18 | 0 | 9 |
 
 ## 6. 备注
 
