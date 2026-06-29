@@ -10,6 +10,13 @@ def test_validate_docx_upload_accepts_safe_docx_filename() -> None:
     assert result.size_bytes == 1024
 
 
+@pytest.mark.parametrize("filename", ["notes.md", "notes.markdown", "notes.txt"])
+def test_validate_document_upload_accepts_v04_lightweight_formats(filename: str) -> None:
+    result = validate_docx_upload(filename, size_bytes=10, max_upload_bytes=20)
+
+    assert result.filename == filename
+
+
 def test_default_max_upload_size_is_positive() -> None:
     assert Settings().max_upload_bytes > 0
 

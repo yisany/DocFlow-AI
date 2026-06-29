@@ -20,6 +20,7 @@ from docflow_api.schemas.documents import (
     ErrorEnvelope,
     IndexingRecordResponse,
     PageResponse,
+    ParseJobCreateRequest,
     ParseJobResponse,
 )
 
@@ -42,4 +43,5 @@ __all__ = [
     "MessageResponse",
     "PageResponse",
     "ParseJobResponse",
+    "ParseJobCreateRequest",
 ]

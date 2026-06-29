@@ -143,8 +143,8 @@ async function handleFileInput(event: Event) {
 
 async function handleUpload(file: File) {
   clearMessages()
-  if (!file.name.toLowerCase().endsWith('.docx')) {
-    errorMessage.value = '请选择 DOCX 文件'
+  if (!isSupportedDocumentFile(file.name)) {
+    errorMessage.value = '请选择 DOCX、Markdown 或 TXT 文件'
     return
   }
   isUploading.value = true
@@ -162,6 +162,10 @@ async function handleUpload(file: File) {
     isUploading.value = false
     uploadProgress.value = null
   }
+}
+
+function isSupportedDocumentFile(filename: string) {
+  return /\.(docx|md|markdown|txt)$/i.test(filename)
 }
 
 async function startParse() {
@@ -280,7 +284,7 @@ function clearMessages() {
               id="doc-upload-input"
               class="visually-hidden"
               type="file"
-              accept=".docx"
+              accept=".docx,.md,.markdown,.txt"
               @change="handleFileInput"
             />
           </template>

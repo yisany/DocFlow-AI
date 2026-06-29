@@ -80,6 +80,8 @@ class ParseJob(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default=JobStatus.UPLOADED)
     progress_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[str | None] = mapped_column(Text)
+    routing_overrides: Mapped[dict | None] = mapped_column(JSON)
+    routing_snapshot: Mapped[dict | None] = mapped_column(JSON)
 
     document_version: Mapped[DocumentVersion] = relationship(back_populates="parse_jobs")
     artifacts: Mapped[list["ParseArtifact"]] = relationship(

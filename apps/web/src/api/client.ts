@@ -12,6 +12,7 @@ import type {
   IndexingRecord,
   PageResponse,
   ParseJob,
+  ParseRoutingOverride,
   UploadProgress,
 } from './types'
 
@@ -40,8 +41,15 @@ export async function deleteDocument(documentId: string): Promise<void> {
   await requestEmpty(`/documents/${documentId}`, { method: 'DELETE' })
 }
 
-export async function createParseJob(documentId: string): Promise<ParseJob> {
-  return requestJson(`/documents/${documentId}/parse`, { method: 'POST' })
+export async function createParseJob(
+  documentId: string,
+  routingOverride?: ParseRoutingOverride,
+): Promise<ParseJob> {
+  return requestJson(`/documents/${documentId}/parse`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(routingOverride ?? {}),
+  })
 }
 
 export async function listDocumentParseJobs(documentId: string): Promise<ParseJob[]> {

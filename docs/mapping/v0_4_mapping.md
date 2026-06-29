@@ -34,10 +34,10 @@
 | Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | Task 014 | `docs/task/v0_4/task_v0_4_014_markdown_preflight_parser.md` | `docs/status/v0_4/status_task_v0_4_014_markdown_preflight_parser.md` | done |
 | Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | Task 015 | `docs/task/v0_4/task_v0_4_015_text_preflight_parser.md` | `docs/status/v0_4/status_task_v0_4_015_text_preflight_parser.md` | done |
 | Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | Task 016 | `docs/task/v0_4/task_v0_4_016_lightweight_format_contract_tests.md` | `docs/status/v0_4/status_task_v0_4_016_lightweight_format_contract_tests.md` | done |
-| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 017 | `docs/task/v0_4/task_v0_4_017_routing_snapshot_persistence.md` | `docs/status/v0_4/status_task_v0_4_017_routing_snapshot_persistence.md` | draft |
-| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 018 | `docs/task/v0_4/task_v0_4_018_parse_job_override_api.md` | `docs/status/v0_4/status_task_v0_4_018_parse_job_override_api.md` | draft |
-| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 019 | `docs/task/v0_4/task_v0_4_019_worker_routing_retry.md` | `docs/status/v0_4/status_task_v0_4_019_worker_routing_retry.md` | draft |
-| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 020 | `docs/task/v0_4/task_v0_4_020_web_routing_controls.md` | `docs/status/v0_4/status_task_v0_4_020_web_routing_controls.md` | draft |
+| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 017 | `docs/task/v0_4/task_v0_4_017_routing_snapshot_persistence.md` | `docs/status/v0_4/status_task_v0_4_017_routing_snapshot_persistence.md` | done |
+| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 018 | `docs/task/v0_4/task_v0_4_018_parse_job_override_api.md` | `docs/status/v0_4/status_task_v0_4_018_parse_job_override_api.md` | done |
+| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 019 | `docs/task/v0_4/task_v0_4_019_worker_routing_retry.md` | `docs/status/v0_4/status_task_v0_4_019_worker_routing_retry.md` | done |
+| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 020 | `docs/task/v0_4/task_v0_4_020_web_routing_controls.md` | `docs/status/v0_4/status_task_v0_4_020_web_routing_controls.md` | done |
 | Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 021 | `docs/task/v0_4/task_v0_4_021_parse_quality_checker.md` | `docs/status/v0_4/status_task_v0_4_021_parse_quality_checker.md` | draft |
 | Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 022 | `docs/task/v0_4/task_v0_4_022_quality_report_persistence.md` | `docs/status/v0_4/status_task_v0_4_022_quality_report_persistence.md` | draft |
 | Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 023 | `docs/task/v0_4/task_v0_4_023_pipeline_error_web_display.md` | `docs/status/v0_4/status_task_v0_4_023_pipeline_error_web_display.md` | draft |
@@ -54,8 +54,8 @@
 
 | 类型 | 总数 | draft | ready | done |
 | --- | --- | --- | --- | --- |
-| Feature | 7 | 3 | 0 | 4 |
-| Task | 27 | 11 | 0 | 16 |
+| Feature | 7 | 2 | 0 | 5 |
+| Task | 27 | 7 | 0 | 20 |
 
 ## 6. 备注
 

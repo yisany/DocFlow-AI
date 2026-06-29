@@ -34,6 +34,7 @@ import type {
   DocumentStatus,
   IndexingRecord,
   ParseJob,
+  ParseRoutingOverride,
 } from '../api/types'
 import {
   formatBytes,
@@ -269,8 +270,8 @@ async function handleUploadRequest(options: UploadCustomRequestOptions) {
     options.onError()
     return
   }
-  if (!file.name.toLowerCase().endsWith('.docx')) {
-    message.error('请选择 DOCX 文件')
+  if (!isSupportedDocumentFile(file.name)) {
+    message.error('请选择 DOCX、Markdown 或 TXT 文件')
     options.onError()
     return
   }
@@ -300,8 +301,8 @@ async function handleOneClickUploadRequest(options: UploadCustomRequestOptions) 
     options.onError()
     return
   }
-  if (!file.name.toLowerCase().endsWith('.docx')) {
-    message.error('请选择 DOCX 文件')
+  if (!isSupportedDocumentFile(file.name)) {
+    message.error('请选择 DOCX、Markdown 或 TXT 文件')
     options.onError()
     return
   }
@@ -500,6 +501,24 @@ async function handleParseAction(job: ParseJob) {
   try {
     await createParseJob(row.id)
     message.success('解析任务已提交')
+    await loadParseRecords(row)
+  } catch (error) {
+    showError(error)
+  }
+}
+
+function isSupportedDocumentFile(filename: string) {
+  return /\.(docx|md|markdown|txt)$/i.test(filename)
+}
+
+async function handleRoutingOverride(override: ParseRoutingOverride) {
+  const row = drawerRow.value
+  if (row === null) {
+    return
+  }
+  try {
+    await createParseJob(row.id, override)
+    message.success('解析任务已按所选路由提交')
     await loadParseRecords(row)
   } catch (error) {
     showError(error)
@@ -706,7 +725,7 @@ function formatDuration(start: string, end: string, active: boolean) {
         </div>
         <NSpace class="toolbar-actions">
           <NUpload
-            accept=".docx"
+            accept=".docx,.md,.markdown,.txt"
             :show-file-list="false"
             :custom-request="handleUploadRequest"
             :disabled="isUploading"
@@ -761,7 +780,7 @@ function formatDuration(start: string, end: string, active: boolean) {
             </div>
           </NPopconfirm>
           <NUpload
-            accept=".docx"
+            accept=".docx,.md,.markdown,.txt"
             :show-file-list="false"
             :custom-request="handleOneClickUploadRequest"
             :disabled="isOneClickUploading"
@@ -823,6 +842,7 @@ function formatDuration(start: string, end: string, active: boolean) {
             :parse-status-label="parseStatusLabel"
             :parse-status-tone="parseStatusTone"
             @parse-action="handleParseAction"
+            @routing-override="handleRoutingOverride"
             @download-artifact="downloadArtifact"
           />
           <DocumentIndexingStatusPanel

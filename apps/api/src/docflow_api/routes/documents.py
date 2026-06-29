@@ -14,7 +14,7 @@ from docflow_api.dependencies import (
     get_enqueue_indexing_sync,
     get_enqueue_parse_job,
 )
-from docflow_api.errors import bad_request, conflict, not_found
+from docflow_api.errors import bad_request, conflict, not_found, routing_bad_request
 from docflow_api.schemas import (
     ArtifactResponse,
     DocumentDetailResponse,
@@ -25,6 +25,7 @@ from docflow_api.schemas import (
     ErrorEnvelope,
     IndexingRecordResponse,
     PageResponse,
+    ParseJobCreateRequest,
     ParseJobResponse,
 )
 from docflow_api.services.artifacts import (
@@ -56,8 +57,10 @@ from docflow_api.services.parse_jobs import (
     EnqueueParseJob,
     ParseJobDispatchError,
     ParseJobNotRetryableError,
+    ParseJobRoutingError,
     create_parse_job,
     retry_parse_job,
+    routing_overrides_for_request,
 )
 
 router = APIRouter(tags=["documents"])
@@ -183,6 +186,7 @@ def delete_document_detail(
 )
 def create_document_parse_job(
     document_id: str,
+    request: ParseJobCreateRequest | None = None,
     session: Session = Depends(get_db_session),
     enqueue_parse_job: EnqueueParseJob = Depends(get_enqueue_parse_job),
 ) -> ParseJobResponse:
@@ -193,7 +197,20 @@ def create_document_parse_job(
     if version is None:
         raise conflict("document_has_no_version", "document has no version")
     try:
-        job = create_parse_job(session, version.id, enqueue_parse_job)
+        routing_overrides = routing_overrides_for_request(
+            original_filename=version.original_filename,
+            document_type=request.document_type if request else None,
+            profile=request.profile if request else None,
+            parser_id=request.parser_id if request else None,
+        )
+        job = create_parse_job(
+            session,
+            version.id,
+            enqueue_parse_job,
+            routing_overrides=routing_overrides,
+        )
+    except ParseJobRoutingError as exc:
+        raise routing_bad_request("routing_override_invalid", str(exc)) from exc
     except ParseJobDispatchError as exc:
         raise conflict("parse_job_dispatch_failed", str(exc)) from exc
     return parse_job_response(job)
@@ -475,6 +492,7 @@ def parse_job_response(job: ParseJob) -> ParseJobResponse:
         status=job.status,
         progress_percent=job.progress_percent,
         error_message=job.error_message,
+        routing_snapshot=job.routing_snapshot,
         created_at=job.created_at,
         updated_at=job.updated_at,
     )

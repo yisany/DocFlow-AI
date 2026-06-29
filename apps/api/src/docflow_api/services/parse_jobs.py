@@ -1,6 +1,8 @@
 from collections.abc import Callable
+from pathlib import Path
 
 from docflow_shared import DocumentStatus, JobStatus
+from document_parser import OverrideMode
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +18,9 @@ def create_parse_job(
     session: Session,
     document_version_id: str,
     enqueue_parse_job: EnqueueParseJob,
+    *,
+    routing_overrides: dict | None = None,
+    routing_snapshot: dict | None = None,
 ) -> ParseJob:
     document_version = session.get(DocumentVersion, document_version_id)
     if document_version is None:
@@ -25,7 +30,12 @@ def create_parse_job(
     if active_job is not None:
         return active_job
 
-    job = ParseJob(document_version_id=document_version_id, status=JobStatus.UPLOADED)
+    job = ParseJob(
+        document_version_id=document_version_id,
+        status=JobStatus.UPLOADED,
+        routing_overrides=routing_overrides,
+        routing_snapshot=routing_snapshot,
+    )
     document_version.document.status = DocumentStatus.UPLOADED
     session.add(job)
     session.commit()
@@ -55,7 +65,65 @@ def retry_parse_job(
     if original_job.status not in RETRYABLE_PARSE_JOB_STATUSES:
         raise ParseJobNotRetryableError(f"parse job is not retryable: {original_job.status}")
 
-    return create_parse_job(session, original_job.document_version_id, enqueue_parse_job)
+    return create_parse_job(
+        session,
+        original_job.document_version_id,
+        enqueue_parse_job,
+        routing_overrides=original_job.routing_overrides,
+        routing_snapshot=original_job.routing_snapshot,
+    )
+
+
+def routing_overrides_for_request(
+    *,
+    original_filename: str,
+    document_type: str | None,
+    profile: str | None,
+    parser_id: str | None,
+) -> dict | None:
+    if parser_id is not None and profile is None:
+        raise ParseJobRoutingError("parser_id requires profile")
+    if parser_id is not None:
+        mode = OverrideMode.PARSER_PROFILE
+    elif profile is not None:
+        mode = OverrideMode.PROFILE
+    elif document_type is not None:
+        mode = OverrideMode.DOCUMENT_TYPE
+    else:
+        return None
+
+    format_name = format_for_filename(original_filename)
+    expected_parser = {"docx": "docx", "markdown": "markdown", "txt": "text"}[format_name]
+    if parser_id is not None and parser_id != expected_parser:
+        raise ParseJobRoutingError(f"parser {parser_id} is not compatible with {format_name}")
+    if profile is not None and profile not in {"generic", "job-guide"}:
+        raise ParseJobRoutingError(f"unknown profile: {profile}")
+    if profile == "job-guide" and format_name != "docx":
+        raise ParseJobRoutingError("job-guide profile only supports docx")
+    if document_type is not None and document_type not in {"generic", "job_guide"}:
+        raise ParseJobRoutingError(f"unknown document_type: {document_type}")
+    if document_type == "job_guide" and profile == "generic":
+        raise ParseJobRoutingError("generic profile does not support explicit job_guide type")
+    if document_type == "generic" and profile == "job-guide":
+        raise ParseJobRoutingError("job-guide profile does not support generic type")
+
+    return {
+        "override_mode": mode.value,
+        "document_type": document_type,
+        "profile": profile,
+        "parser_id": parser_id,
+        "format": format_name,
+    }
+
+
+def format_for_filename(filename: str) -> str:
+    extension = Path(filename).suffix.lower()
+    try:
+        return {".docx": "docx", ".md": "markdown", ".markdown": "markdown", ".txt": "txt"}[
+            extension
+        ]
+    except KeyError as exc:
+        raise ParseJobRoutingError(f"unsupported document extension: {extension}") from exc
 
 
 def find_active_parse_job(session: Session, document_version_id: str) -> ParseJob | None:
@@ -78,4 +146,8 @@ class ParseJobDispatchError(RuntimeError):
 
 
 class ParseJobNotRetryableError(RuntimeError):
+    pass
+
+
+class ParseJobRoutingError(ValueError):
     pass
