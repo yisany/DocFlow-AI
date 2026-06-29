@@ -70,7 +70,11 @@ def test_download_artifact_supports_unicode_filename(tmp_path: Path) -> None:
 
     assert response.status_code == 200
     assert response.text == "# Manual"
-    assert "filename*=UTF-8''MDU-006_%E8%9E%BA%E6%97%8B%E9%A3%8E%E7%AE%A1%E5%AE%89%E8%A3%85.kb.md" in response.headers["content-disposition"]
+    expected_filename = (
+        "filename*=UTF-8''MDU-006_"
+        "%E8%9E%BA%E6%97%8B%E9%A3%8E%E7%AE%A1%E5%AE%89%E8%A3%85.kb.md"
+    )
+    assert expected_filename in response.headers["content-disposition"]
 
 
 def test_download_artifact_returns_404_for_missing_file(tmp_path: Path) -> None:

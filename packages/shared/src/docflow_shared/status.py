@@ -54,3 +54,13 @@ class MessageStatus(StrEnum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+class UserAction(StrEnum):
+    NONE = "none"
+    REUPLOAD_FILE = "reupload_file"
+    CHANGE_PROFILE = "change_profile"
+    REDUCE_FILE_SIZE = "reduce_file_size"
+    CHECK_FILE_ENCODING = "check_file_encoding"
+    CONTACT_ADMIN = "contact_admin"
+    RETRY_LATER = "retry_later"
