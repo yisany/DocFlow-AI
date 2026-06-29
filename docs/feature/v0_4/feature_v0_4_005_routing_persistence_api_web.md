@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：005
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_routing_persistence_api_web`
@@ -41,10 +41,10 @@ API 在入队前校验覆盖请求；Worker 加载快照执行。快照记录注
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 017 | `docs/task/v0_4/task_v0_4_017_routing_snapshot_persistence.md` | 快照持久化 | draft |
-| 018 | `docs/task/v0_4/task_v0_4_018_parse_job_override_api.md` | 覆盖 API | draft |
-| 019 | `docs/task/v0_4/task_v0_4_019_worker_routing_retry.md` | Worker 与重试 | draft |
-| 020 | `docs/task/v0_4/task_v0_4_020_web_routing_controls.md` | Web 控制展示 | draft |
+| 017 | `docs/task/v0_4/task_v0_4_017_routing_snapshot_persistence.md` | 快照持久化 | done |
+| 018 | `docs/task/v0_4/task_v0_4_018_parse_job_override_api.md` | 覆盖 API | done |
+| 019 | `docs/task/v0_4/task_v0_4_019_worker_routing_retry.md` | Worker 与重试 | done |
+| 020 | `docs/task/v0_4/task_v0_4_020_web_routing_controls.md` | Web 控制展示 | done |
 
 ## 8. 依赖关系
 

@@ -1,6 +1,9 @@
 export interface ApiErrorBody {
   code: string
   message: string
+  stage?: string
+  retryable?: boolean
+  user_action?: string
 }
 
 export interface ApiErrorEnvelope {
@@ -58,8 +61,38 @@ export interface ParseJob {
   status: ParseStatus
   progress_percent: number
   error_message: string | null
+  routing_snapshot: RoutingSnapshot | null
   created_at: string
   updated_at: string
+}
+
+export interface ParseRoutingOverride {
+  document_type?: 'generic' | 'job_guide'
+  profile?: 'generic' | 'job-guide'
+  parser_id?: 'docx' | 'markdown' | 'text'
+}
+
+export interface RoutingSnapshot {
+  schema_version: string
+  format: string
+  classification_result: {
+    document_type: string
+    confidence: number
+    source: string
+    evidence: string[]
+    classifier_version: string
+  }
+  routing_decision: {
+    parser_id: string
+    profile: string
+    source: string
+    reason: string
+    override_mode: string
+    validated_by: string[]
+    router_version: string
+  }
+  selected_parser_version: string
+  selected_processor_version: string
 }
 
 export interface IndexingRecord {

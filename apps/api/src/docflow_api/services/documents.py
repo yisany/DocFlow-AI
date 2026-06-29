@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from docflow_api.config import Settings
 from docflow_api.db import Document, DocumentVersion, ParseJob
-from docflow_api.upload_validation import UploadValidationError, validate_docx_upload
+from docflow_api.upload_validation import UploadValidationError, validate_document_upload
 
 
 class DocumentServiceError(ValueError):
@@ -24,7 +24,7 @@ def create_document_from_upload(
     settings: Settings,
 ) -> Document:
     try:
-        upload = validate_docx_upload(filename, len(content), settings.max_upload_bytes)
+        upload = validate_document_upload(filename, len(content), settings.max_upload_bytes)
     except UploadValidationError as exc:
         raise DocumentServiceError(str(exc)) from exc
 

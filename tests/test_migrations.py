@@ -32,6 +32,9 @@ def test_initial_migration_upgrades_empty_sqlite_database(tmp_path) -> None:
     assert {"message_id", "document_id", "document_version_id", "rank", "source_snapshot"}.issubset(
         {column["name"] for column in inspector.get_columns("message_citations")}
     )
+    assert {"routing_overrides", "routing_snapshot"}.issubset(
+        {column["name"] for column in inspector.get_columns("parse_jobs")}
+    )
 
     command.downgrade(config, "base")
 

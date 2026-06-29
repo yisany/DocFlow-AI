@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field
 class ErrorBody(BaseModel):
     code: str
     message: str
+    stage: str | None = None
+    retryable: bool | None = None
+    user_action: str | None = None
 
 
 class ErrorEnvelope(BaseModel):
@@ -59,8 +62,15 @@ class ParseJobResponse(BaseModel):
     status: str
     progress_percent: int
     error_message: str | None = None
+    routing_snapshot: dict | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class ParseJobCreateRequest(BaseModel):
+    document_type: str | None = None
+    profile: str | None = None
+    parser_id: str | None = None
 
 
 class IndexingRecordResponse(BaseModel):

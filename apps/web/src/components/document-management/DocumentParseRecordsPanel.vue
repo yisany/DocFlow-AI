@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { h } from 'vue'
-import { NButton, NDataTable, NDescriptions, NDescriptionsItem, NTag, type DataTableColumns } from 'naive-ui'
+import { computed, h, ref } from 'vue'
+import { NButton, NDataTable, NDescriptions, NDescriptionsItem, NSelect, NTag, type DataTableColumns } from 'naive-ui'
 
-import type { Artifact, ParseJob } from '../../api/types'
+import type { Artifact, ParseJob, ParseRoutingOverride } from '../../api/types'
 import type { Tone } from '../../utils/display'
 import type { DocumentManagementRow, ParseDisplayStatus } from './types'
 
@@ -18,7 +18,47 @@ const props = defineProps<{
 const emit = defineEmits<{
   parseAction: [job: ParseJob]
   downloadArtifact: [artifactId: string]
+  routingOverride: [override: ParseRoutingOverride]
 }>()
+
+const routingMode = ref<'auto' | 'document_type' | 'profile' | 'parser_profile'>('auto')
+const documentType = ref<'generic' | 'job_guide'>('generic')
+const profile = ref<'generic' | 'job-guide'>('generic')
+const parserId = ref<'docx' | 'markdown' | 'text'>('docx')
+const latestRouting = computed(() => props.row.parseJobs[0]?.routing_snapshot ?? null)
+
+const routingModeOptions = [
+  { label: '自动识别', value: 'auto' },
+  { label: '覆盖文档类型', value: 'document_type' },
+  { label: '覆盖 Profile', value: 'profile' },
+  { label: '指定 Parser + Profile', value: 'parser_profile' },
+]
+const documentTypeOptions = [
+  { label: '通用文档', value: 'generic' },
+  { label: '作业指导书', value: 'job_guide' },
+]
+const profileOptions = [
+  { label: 'generic', value: 'generic' },
+  { label: 'job-guide', value: 'job-guide' },
+]
+const parserOptions = [
+  { label: 'docx', value: 'docx' },
+  { label: 'markdown', value: 'markdown' },
+  { label: 'text', value: 'text' },
+]
+
+function submitRoutingOverride() {
+  const override: ParseRoutingOverride = {}
+  if (routingMode.value === 'document_type') {
+    override.document_type = documentType.value
+  } else if (routingMode.value === 'profile') {
+    override.profile = profile.value
+  } else if (routingMode.value === 'parser_profile') {
+    override.parser_id = parserId.value
+    override.profile = profile.value
+  }
+  emit('routingOverride', override)
+}
 
 const parseColumns: DataTableColumns<ParseJob> = [
   { title: '解析任务 ID', key: 'id', minWidth: 150 },
@@ -96,6 +136,41 @@ function renderToneTag(label: string, tone: Tone) {
       </NDescriptionsItem>
     </NDescriptions>
 
+    <NDescriptions v-if="latestRouting" label-placement="left" :column="2" bordered size="small">
+      <NDescriptionsItem label="物理格式">{{ latestRouting.format }}</NDescriptionsItem>
+      <NDescriptionsItem label="自动分类">
+        {{ latestRouting.classification_result.document_type }}
+        ({{ latestRouting.classification_result.source }})
+      </NDescriptionsItem>
+      <NDescriptionsItem label="Parser/Profile">
+        {{ latestRouting.routing_decision.parser_id }} / {{ latestRouting.routing_decision.profile }}
+      </NDescriptionsItem>
+      <NDescriptionsItem label="路由来源/覆盖">
+        {{ latestRouting.routing_decision.source }} /
+        {{ latestRouting.routing_decision.override_mode }}
+      </NDescriptionsItem>
+    </NDescriptions>
+
+    <div class="routing-controls">
+      <NSelect v-model:value="routingMode" :options="routingModeOptions" />
+      <NSelect
+        v-if="routingMode === 'document_type'"
+        v-model:value="documentType"
+        :options="documentTypeOptions"
+      />
+      <NSelect
+        v-if="routingMode === 'profile' || routingMode === 'parser_profile'"
+        v-model:value="profile"
+        :options="profileOptions"
+      />
+      <NSelect
+        v-if="routingMode === 'parser_profile'"
+        v-model:value="parserId"
+        :options="parserOptions"
+      />
+      <NButton type="primary" @click="submitRoutingOverride">按所选路由重新解析</NButton>
+    </div>
+
     <div class="drawer-section-heading">
       <h3>最近解析任务状态</h3>
       <p>{{ parseStatusLabel(row.parseStatus) }}。</p>
@@ -128,6 +203,13 @@ function renderToneTag(label: string, tone: Tone) {
 .drawer-section-heading {
   display: grid;
   gap: 6px;
+}
+
+.routing-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: center;
 }
 
 .drawer-section-heading h3 {
