@@ -1,6 +1,8 @@
 # DocFlow AI
 
-DocFlow AI 是一个面向多格式文档的解析、知识库构建与智能问答平台。当前仓库处于初始化阶段，第一条交付链路是：上传 DOCX、异步解析、查看产物、提交 RAGFlow 入库、基于知识库创建会话。
+DocFlow AI 是一个面向多格式文档的解析、知识库构建与智能问答平台。当前支持上传 DOCX、
+Markdown、TXT，经异步分类、确定性路由和质量检查生成标准产物，再提交 RAGFlow 入库并基于
+知识库创建会话。
 
 ## 项目结构
 
@@ -74,7 +76,12 @@ npm --prefix apps/web run build
 
 ## 当前边界
 
-- DOCX 解析器已通过统一 `DocumentParser` 协议接入，可离线生成 Markdown、JSON、图片与 ZIP 产物。
+- DOCX 支持 `job-guide` 与 `generic` Profile；Markdown、TXT 使用 `generic` Profile。
+- Parser/Profile 由能力注册表和确定性 Router 选择；规则低置信度时默认安全回退，LLM 分类仅在
+  显式启用且配置完整时作为可选适配器。
+- ParseJob 暴露可复用的路由快照、质量报告和受控阶段错误；普通重试复用原路由决策。
+- TXT 仅支持 UTF-8（含 BOM）或带 BOM 的 UTF-16；Markdown 仅支持 UTF-8。PDF、PPTX、XLSX、
+  OCR 与更多业务 Profile 不属于 v0.4。
 - RAGFlow 客户端当前只承载配置与接口边界，不发起真实网络调用。
 - 所有密钥必须通过本地 `.env` 或部署环境变量提供。
-- v0.1 本地闭环依赖 Redis、API、Worker 和 Web 同时运行；完整服务组合验收需本机 Docker/Redis 可用。
+- 本地服务闭环依赖 Redis、API、Worker 和 Web 同时运行；自动化测试使用替身，不依赖真实外部服务。

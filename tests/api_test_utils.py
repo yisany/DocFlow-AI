@@ -25,7 +25,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 
-def make_api_client(tmp_path: Path) -> tuple[TestClient, sessionmaker[Session], list[str]]:
+def make_api_client(
+    tmp_path: Path, *, max_upload_bytes: int = 1024
+) -> tuple[TestClient, sessionmaker[Session], list[str]]:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -35,7 +37,7 @@ def make_api_client(tmp_path: Path) -> tuple[TestClient, sessionmaker[Session], 
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
     settings = Settings(
         storage_root=tmp_path / "storage",
-        max_upload_bytes=1024,
+        max_upload_bytes=max_upload_bytes,
         ragflow_default_dataset_id="dataset-1",
         _env_file=None,
     )

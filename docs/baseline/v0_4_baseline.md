@@ -3,9 +3,9 @@
 ## 1. 文档信息
 
 - 版本：v0.4
-- 状态：draft
+- 状态：done
 - 创建时间：2026-06-15
-- 最后更新：2026-06-29
+- 最后更新：2026-06-30
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 
 ## 2. 版本目标
@@ -497,13 +497,13 @@ Markdown 和 TXT 在 v0.4 中必须经过统一分类与路由流程，但首版
 
 | Feature | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| Feature 001 | `docs/feature/v0_4/feature_v0_4_001_classification_routing_contract.md` | 定义预检、分类、能力声明、有序 Block 和路由契约 | draft |
-| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | 拆分 DOCX 格式提取与 `job-guide`/`generic` Processor，并保留来源顺序与定位 | draft |
-| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | 实现规则分类、可选 LLM 分类、双注册表和确定性路由 | draft |
-| Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | 接入 Markdown、TXT Parser 和轻量预检 | draft |
-| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | 持久化路由快照并打通 API、Worker 和 Web | draft |
-| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | 实现质量检查、质量报告和阶段错误展示 | draft |
-| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | 完成分类质量、跨格式契约和全流程回归 | draft |
+| Feature 001 | `docs/feature/v0_4/feature_v0_4_001_classification_routing_contract.md` | 定义预检、分类、能力声明、有序 Block 和路由契约 | done |
+| Feature 002 | `docs/feature/v0_4/feature_v0_4_002_docx_job_guide_profile.md` | 拆分 DOCX 格式提取与 `job-guide`/`generic` Processor，并保留来源顺序与定位 | done |
+| Feature 003 | `docs/feature/v0_4/feature_v0_4_003_classifier_router.md` | 实现规则分类、可选 LLM 分类、双注册表和确定性路由 | done |
+| Feature 004 | `docs/feature/v0_4/feature_v0_4_004_markdown_text_parsers.md` | 接入 Markdown、TXT Parser 和轻量预检 | done |
+| Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | 持久化路由快照并打通 API、Worker 和 Web | done |
+| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | 实现质量检查、质量报告和阶段错误展示 | done |
+| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | 完成分类质量、跨格式契约和全流程回归 | done |
 
 ### 12.1. Feature 001 Task 拆分约束
 
