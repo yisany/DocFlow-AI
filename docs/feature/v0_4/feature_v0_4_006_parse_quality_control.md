@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：006
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_parse_quality_control`
@@ -41,10 +41,10 @@ Quality Checker 同时检查 ExtractedDocument 和 Processor 输出。Checker �
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 021 | `docs/task/v0_4/task_v0_4_021_parse_quality_checker.md` | Quality Checker | draft |
-| 022 | `docs/task/v0_4/task_v0_4_022_quality_report_persistence.md` | 报告持久化 | draft |
-| 023 | `docs/task/v0_4/task_v0_4_023_pipeline_error_web_display.md` | 错误与 Web | draft |
-| 024 | `docs/task/v0_4/task_v0_4_024_quality_control_tests.md` | 质量控制测试 | draft |
+| 021 | `docs/task/v0_4/task_v0_4_021_parse_quality_checker.md` | Quality Checker | done |
+| 022 | `docs/task/v0_4/task_v0_4_022_quality_report_persistence.md` | 报告持久化 | done |
+| 023 | `docs/task/v0_4/task_v0_4_023_pipeline_error_web_display.md` | 错误与 Web | done |
+| 024 | `docs/task/v0_4/task_v0_4_024_quality_control_tests.md` | 质量控制测试 | done |
 
 ## 8. 依赖关系
 

@@ -1,17 +1,23 @@
+import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from docflow_api.config import Settings, get_settings
 from docflow_api.db import DocumentVersion, ParseArtifact, ParseJob, get_session_factory
-from docflow_shared import ArtifactKind, DocumentStatus, JobStatus
+from docflow_shared import ArtifactKind, DocumentStatus, JobStatus, UserAction
 from docflow_storage import LocalFileStorage
 from document_parser import (
     DocumentClassificationService,
     LlmDocumentClassifier,
     OverrideMode,
     ParseOptions,
+    ParseQualityChecker,
     ParseResult,
+    PipelineError,
+    PipelineStage,
+    QualityLevel,
     RoutingRequest,
     RuleDocumentClassifier,
 )
@@ -46,6 +52,7 @@ def process_parse_job(
     profile_registry: ProfileRegistry | None = None,
     classification_service: DocumentClassificationService | None = None,
     options: ParseOptions | None = None,
+    quality_checker: ParseQualityChecker | None = None,
 ) -> ParseJob:
     settings = settings or get_settings()
     registry = registry or default_parser_registry()
@@ -53,6 +60,7 @@ def process_parse_job(
     classification_service = classification_service or DocumentClassificationService(
         RuleDocumentClassifier(), LlmDocumentClassifier(None)
     )
+    quality_checker = quality_checker or ParseQualityChecker()
     storage = LocalFileStorage(settings.storage_root)
     session_factory = session_factory or get_session_factory(settings)
 
@@ -66,15 +74,18 @@ def process_parse_job(
         job.status = JobStatus.PARSING
         job.progress_percent = 10
         job.error_message = None
+        job.pipeline_error = None
         job.document_version.document.status = DocumentStatus.PARSING
         session.commit()
 
+        stage = PipelineStage.FORMAT_VALIDATION_FAILED
         try:
             source_path = storage.resolve_path(job.document_version.storage_key)
             output_key = f"parse_jobs/{job.id}/outputs"
             output_dir = storage.resolve_path(output_key)
             output_dir.mkdir(parents=True, exist_ok=True)
             initial_parser = registry.get_for_path(source_path)
+            stage = PipelineStage.PREFLIGHT_FAILED
             if (
                 job.routing_snapshot is None
                 and hasattr(initial_parser, "probe")
@@ -108,11 +119,53 @@ def process_parse_job(
                 use_llm=load_llm_enabled(),
                 profile=profile,
             )
+            quality_artifact: Path | None = None
+            if hasattr(parser, "extract") and profile is not None:
+                stage = PipelineStage.PARSER_FAILED
+                extracted = parser.extract(source_path)
+                stage = PipelineStage.PROCESSOR_FAILED
+                processed = profile_registry.get(profile).process(extracted, parse_options)
+                stage = PipelineStage.QUALITY_CHECK_FAILED
+                report = quality_checker.check(
+                    processed,
+                    profile=profile,
+                    source_document=extracted,
+                )
+                job.quality_report = report.to_dict()
+                session.commit()
+                if report.quality_level is QualityLevel.FAILED:
+                    job.status = JobStatus.FAIL
+                    job.progress_percent = 100
+                    job.pipeline_error = pipeline_error_dict(
+                        PipelineError(
+                            stage=PipelineStage.PROCESSOR_FAILED,
+                            code="parse_quality_failed",
+                            message="Parsed document did not meet the minimum quality threshold",
+                            retryable=False,
+                            user_action=UserAction.CHANGE_PROFILE,
+                        )
+                    )
+                    job.error_message = job.pipeline_error["message"]
+                    job.document_version.document.status = DocumentStatus.PARSE_FAIL
+                    session.commit()
+                    session.refresh(job)
+                    return job
+                stage = PipelineStage.ARTIFACT_WRITE_FAILED
+                quality_artifact = output_dir / "parse_quality.json"
+                quality_artifact.write_text(
+                    json.dumps(job.quality_report, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+
+            stage = PipelineStage.PARSER_FAILED
             result = parser.parse(
                 source_path,
                 output_dir,
                 parse_options,
             )
+            if quality_artifact is not None:
+                result = replace(result, artifacts=(*result.artifacts, quality_artifact))
+            stage = PipelineStage.ARTIFACT_WRITE_FAILED
             replace_artifacts(session, job, result, storage)
             job.status = JobStatus.DONE
             job.progress_percent = 100
@@ -124,6 +177,16 @@ def process_parse_job(
             job.status = JobStatus.FAIL
             job.progress_percent = 100
             job.error_message = sanitize_error(exc, storage.root)
+            job.pipeline_error = pipeline_error_dict(
+                getattr(exc, "pipeline_error", None)
+                or PipelineError(
+                    stage=stage,
+                    code=error_code_for_stage(stage),
+                    message=job.error_message,
+                    retryable=stage in {PipelineStage.ARTIFACT_WRITE_FAILED},
+                    user_action=user_action_for_stage(stage),
+                )
+            )
             job.document_version.document.status = DocumentStatus.PARSE_FAIL
             session.commit()
             session.refresh(job)
@@ -205,6 +268,42 @@ def content_type_for_path(path: Path) -> str | None:
 def sanitize_error(exc: Exception, storage_root: Path) -> str:
     message = str(exc).replace(str(storage_root), "<storage>")
     return f"{type(exc).__name__}: {message}"[:500]
+
+
+def pipeline_error_dict(error: PipelineError) -> dict[str, object]:
+    return {
+        "stage": error.stage.value,
+        "code": error.code,
+        "message": error.message,
+        "retryable": error.retryable,
+        "user_action": error.user_action.value,
+    }
+
+
+def error_code_for_stage(stage: PipelineStage) -> str:
+    return {
+        PipelineStage.FORMAT_VALIDATION_FAILED: "format_validation_failed",
+        PipelineStage.PREFLIGHT_FAILED: "preflight_failed",
+        PipelineStage.CLASSIFICATION_FAILED: "classification_failed",
+        PipelineStage.ROUTING_FAILED: "routing_failed",
+        PipelineStage.PARSER_FAILED: "parser_failed",
+        PipelineStage.PROCESSOR_FAILED: "processor_failed",
+        PipelineStage.ARTIFACT_WRITE_FAILED: "artifact_write_failed",
+        PipelineStage.QUALITY_CHECK_FAILED: "quality_checker_exception",
+    }[stage]
+
+
+def user_action_for_stage(stage: PipelineStage) -> UserAction:
+    return {
+        PipelineStage.FORMAT_VALIDATION_FAILED: UserAction.REUPLOAD_FILE,
+        PipelineStage.PREFLIGHT_FAILED: UserAction.REUPLOAD_FILE,
+        PipelineStage.CLASSIFICATION_FAILED: UserAction.CHANGE_PROFILE,
+        PipelineStage.ROUTING_FAILED: UserAction.CHANGE_PROFILE,
+        PipelineStage.PARSER_FAILED: UserAction.REUPLOAD_FILE,
+        PipelineStage.PROCESSOR_FAILED: UserAction.CHANGE_PROFILE,
+        PipelineStage.ARTIFACT_WRITE_FAILED: UserAction.RETRY_LATER,
+        PipelineStage.QUALITY_CHECK_FAILED: UserAction.CONTACT_ADMIN,
+    }[stage]
 
 
 class ParseJobWorkerError(RuntimeError):

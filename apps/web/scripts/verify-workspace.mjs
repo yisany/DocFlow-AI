@@ -28,6 +28,7 @@ const files = {
   chatComposer: await readFile(resolve(root, 'src/components/chat/ChatComposer.vue'), 'utf8'),
   citationPanel: await readFile(resolve(root, 'src/components/chat/CitationPanel.vue'), 'utf8'),
   messageItem: await readFile(resolve(root, 'src/components/chat/ChatMessageItem.vue'), 'utf8'),
+  parseRecords: await readFile(resolve(root, 'src/components/document-management/DocumentParseRecordsPanel.vue'), 'utf8'),
 }
 
 const checks = [
@@ -110,6 +111,12 @@ const checks = [
   ['Polling stops on fail status', files.polling.includes("'fail'")],
   ['Polling is bounded', files.polling.includes('attempts >= 120')],
   ['Polling cleans up on unmount', files.polling.includes('onBeforeUnmount(stopPolling)')],
+  ['Parse quality type is declared', files.types.includes('export interface ParseQualityReport')],
+  ['Pipeline error type is declared', files.types.includes('export interface PipelineErrorSummary')],
+  ['Parse quality is displayed', files.parseRecords.includes('latestQuality')],
+  ['Retryability is displayed', files.parseRecords.includes("latestError.retryable ? '是' : '否'")],
+  ['User actions use a controlled mapping', files.parseRecords.includes('userActionLabels[action]')],
+  ['Unknown user actions fall back safely', files.parseRecords.includes("?? '联系管理员'")],
   ['Web client does not expose RAGFlow secrets', !files.client.includes('RAGFLOW_API_KEY')],
   ['App does not expose LLM secrets', !files.app.includes('LLM_API_KEY')],
 ]

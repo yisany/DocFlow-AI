@@ -26,6 +26,13 @@ from document_parser.identifiers import (
     validate_profile,
 )
 from document_parser.models import ParseOptions, ParseResult
+from document_parser.quality import (
+    ParseQualityChecker,
+    ParseQualityReport,
+    QualityCheckerConfig,
+    QualityLevel,
+    QualityMetrics,
+)
 from document_parser.routing import (
     ClassificationResult,
     ClassificationSource,
@@ -58,12 +65,17 @@ __all__ = [
     "OverrideMode",
     "ParseOptions",
     "ParseResult",
+    "ParseQualityChecker",
+    "ParseQualityReport",
     "ParserCapability",
     "PipelineError",
     "PipelineStage",
     "PreflightResult",
     "ProfileCapability",
     "ProfileProcessor",
+    "QualityCheckerConfig",
+    "QualityLevel",
+    "QualityMetrics",
     "RoutingDecision",
     "RoutingRequest",
     "RoutingSnapshot",

@@ -63,6 +63,8 @@ class ParseJobResponse(BaseModel):
     progress_percent: int
     error_message: str | None = None
     routing_snapshot: dict | None = None
+    quality_report: dict | None = None
+    pipeline_error: dict | None = None
     created_at: datetime
     updated_at: datetime
 

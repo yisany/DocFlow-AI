@@ -493,6 +493,8 @@ def parse_job_response(job: ParseJob) -> ParseJobResponse:
         progress_percent=job.progress_percent,
         error_message=job.error_message,
         routing_snapshot=job.routing_snapshot,
+        quality_report=job.quality_report,
+        pipeline_error=job.pipeline_error,
         created_at=job.created_at,
         updated_at=job.updated_at,
     )
