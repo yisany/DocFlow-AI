@@ -82,6 +82,8 @@ class ParseJob(TimestampMixin, Base):
     error_message: Mapped[str | None] = mapped_column(Text)
     routing_overrides: Mapped[dict | None] = mapped_column(JSON)
     routing_snapshot: Mapped[dict | None] = mapped_column(JSON)
+    quality_report: Mapped[dict | None] = mapped_column(JSON)
+    pipeline_error: Mapped[dict | None] = mapped_column(JSON)
 
     document_version: Mapped[DocumentVersion] = relationship(back_populates="parse_jobs")
     artifacts: Mapped[list["ParseArtifact"]] = relationship(

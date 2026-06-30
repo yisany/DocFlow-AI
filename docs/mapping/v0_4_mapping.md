@@ -5,7 +5,7 @@
 - 版本：v0.4
 - 状态：draft
 - 创建时间：2026-06-29
-- 最后更新：2026-06-29
+- 最后更新：2026-06-30
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 
 ## 2. Baseline 信息
@@ -38,10 +38,10 @@
 | Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 018 | `docs/task/v0_4/task_v0_4_018_parse_job_override_api.md` | `docs/status/v0_4/status_task_v0_4_018_parse_job_override_api.md` | done |
 | Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 019 | `docs/task/v0_4/task_v0_4_019_worker_routing_retry.md` | `docs/status/v0_4/status_task_v0_4_019_worker_routing_retry.md` | done |
 | Feature 005 | `docs/feature/v0_4/feature_v0_4_005_routing_persistence_api_web.md` | Task 020 | `docs/task/v0_4/task_v0_4_020_web_routing_controls.md` | `docs/status/v0_4/status_task_v0_4_020_web_routing_controls.md` | done |
-| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 021 | `docs/task/v0_4/task_v0_4_021_parse_quality_checker.md` | `docs/status/v0_4/status_task_v0_4_021_parse_quality_checker.md` | draft |
-| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 022 | `docs/task/v0_4/task_v0_4_022_quality_report_persistence.md` | `docs/status/v0_4/status_task_v0_4_022_quality_report_persistence.md` | draft |
-| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 023 | `docs/task/v0_4/task_v0_4_023_pipeline_error_web_display.md` | `docs/status/v0_4/status_task_v0_4_023_pipeline_error_web_display.md` | draft |
-| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 024 | `docs/task/v0_4/task_v0_4_024_quality_control_tests.md` | `docs/status/v0_4/status_task_v0_4_024_quality_control_tests.md` | draft |
+| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 021 | `docs/task/v0_4/task_v0_4_021_parse_quality_checker.md` | `docs/status/v0_4/status_task_v0_4_021_parse_quality_checker.md` | done |
+| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 022 | `docs/task/v0_4/task_v0_4_022_quality_report_persistence.md` | `docs/status/v0_4/status_task_v0_4_022_quality_report_persistence.md` | done |
+| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 023 | `docs/task/v0_4/task_v0_4_023_pipeline_error_web_display.md` | `docs/status/v0_4/status_task_v0_4_023_pipeline_error_web_display.md` | done |
+| Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 024 | `docs/task/v0_4/task_v0_4_024_quality_control_tests.md` | `docs/status/v0_4/status_task_v0_4_024_quality_control_tests.md` | done |
 | Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 025 | `docs/task/v0_4/task_v0_4_025_cross_format_integration_tests.md` | `docs/status/v0_4/status_task_v0_4_025_cross_format_integration_tests.md` | draft |
 | Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 026 | `docs/task/v0_4/task_v0_4_026_classification_quality_dataset.md` | `docs/status/v0_4/status_task_v0_4_026_classification_quality_dataset.md` | draft |
 | Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 027 | `docs/task/v0_4/task_v0_4_027_v0_4_acceptance.md` | `docs/status/v0_4/status_task_v0_4_027_v0_4_acceptance.md` | draft |
@@ -54,8 +54,8 @@
 
 | 类型 | 总数 | draft | ready | done |
 | --- | --- | --- | --- | --- |
-| Feature | 7 | 2 | 0 | 5 |
-| Task | 27 | 7 | 0 | 20 |
+| Feature | 7 | 1 | 0 | 6 |
+| Task | 27 | 3 | 0 | 24 |
 
 ## 6. 备注
 

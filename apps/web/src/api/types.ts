@@ -62,8 +62,38 @@ export interface ParseJob {
   progress_percent: number
   error_message: string | null
   routing_snapshot: RoutingSnapshot | null
+  quality_report: ParseQualityReport | null
+  pipeline_error: PipelineErrorSummary | null
   created_at: string
   updated_at: string
+}
+
+export type QualityLevel = 'ok' | 'warning' | 'degraded' | 'failed'
+
+export interface ParseQualityReport {
+  quality_level: QualityLevel
+  metrics: {
+    extracted_block_count: number
+    block_count: number
+    text_character_count: number
+    heading_count: number
+    table_count: number
+    media_count: number
+    missing_location_count: number
+    suspicious_text_count: number
+    dangling_resource_count: number
+  }
+  warnings: string[]
+  failed_checks: string[]
+  checker_version: string
+}
+
+export interface PipelineErrorSummary {
+  stage: string
+  code: string
+  message: string
+  retryable: boolean
+  user_action: string
 }
 
 export interface ParseRoutingOverride {

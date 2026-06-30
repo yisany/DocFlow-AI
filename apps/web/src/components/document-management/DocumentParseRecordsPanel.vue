@@ -2,7 +2,7 @@
 import { computed, h, ref } from 'vue'
 import { NButton, NDataTable, NDescriptions, NDescriptionsItem, NSelect, NTag, type DataTableColumns } from 'naive-ui'
 
-import type { Artifact, ParseJob, ParseRoutingOverride } from '../../api/types'
+import type { Artifact, ParseJob, ParseRoutingOverride, QualityLevel } from '../../api/types'
 import type { Tone } from '../../utils/display'
 import type { DocumentManagementRow, ParseDisplayStatus } from './types'
 
@@ -26,6 +26,8 @@ const documentType = ref<'generic' | 'job_guide'>('generic')
 const profile = ref<'generic' | 'job-guide'>('generic')
 const parserId = ref<'docx' | 'markdown' | 'text'>('docx')
 const latestRouting = computed(() => props.row.parseJobs[0]?.routing_snapshot ?? null)
+const latestQuality = computed(() => props.row.parseJobs[0]?.quality_report ?? null)
+const latestError = computed(() => props.row.parseJobs[0]?.pipeline_error ?? null)
 
 const routingModeOptions = [
   { label: '自动识别', value: 'auto' },
@@ -46,6 +48,27 @@ const parserOptions = [
   { label: 'markdown', value: 'markdown' },
   { label: 'text', value: 'text' },
 ]
+
+const qualityLabels: Record<QualityLevel, string> = {
+  ok: '正常',
+  warning: '警告',
+  degraded: '降级',
+  failed: '不可用',
+}
+
+const userActionLabels: Record<string, string> = {
+  none: '无需操作',
+  reupload_file: '重新上传文件',
+  change_profile: '更换 Profile 后重试',
+  reduce_file_size: '缩小文件后重试',
+  check_file_encoding: '检查文件编码',
+  contact_admin: '联系管理员',
+  retry_later: '稍后重试',
+}
+
+function userActionLabel(action: string): string {
+  return userActionLabels[action] ?? '联系管理员'
+}
 
 function submitRoutingOverride() {
   const override: ParseRoutingOverride = {}
@@ -69,6 +92,17 @@ const parseColumns: DataTableColumns<ParseJob> = [
     render(row) {
       const status = toParseDisplayStatusFromJob(row.status)
       return renderToneTag(props.parseStatusLabel(status), props.parseStatusTone(status))
+    },
+  },
+  {
+    title: '质量',
+    key: 'quality',
+    width: 90,
+    render(row) {
+      const level = row.quality_report?.quality_level
+      if (!level) return '-'
+      const tone: Tone = level === 'ok' ? 'success' : level === 'warning' ? 'warning' : 'error'
+      return renderToneTag(qualityLabels[level], tone)
     },
   },
   { title: '开始时间', key: 'created_at', minWidth: 150, render: (row) => props.formatDateTime(row.created_at) },
@@ -134,6 +168,26 @@ function renderToneTag(label: string, tone: Tone) {
       <NDescriptionsItem label="当前版本号">
         v{{ row.detail?.latest_version?.version_number ?? row.document.latest_version?.version_number ?? '-' }}
       </NDescriptionsItem>
+    </NDescriptions>
+
+    <NDescriptions v-if="latestQuality" label-placement="left" :column="2" bordered size="small">
+      <NDescriptionsItem label="解析质量">
+        {{ qualityLabels[latestQuality.quality_level] }}
+      </NDescriptionsItem>
+      <NDescriptionsItem label="Checker 版本">{{ latestQuality.checker_version }}</NDescriptionsItem>
+      <NDescriptionsItem label="内容指标">
+        {{ latestQuality.metrics.block_count }} 块 / {{ latestQuality.metrics.text_character_count }} 字符
+      </NDescriptionsItem>
+      <NDescriptionsItem label="质量提示">
+        {{ [...latestQuality.warnings, ...latestQuality.failed_checks].join('、') || '无' }}
+      </NDescriptionsItem>
+    </NDescriptions>
+
+    <NDescriptions v-if="latestError" label-placement="left" :column="2" bordered size="small">
+      <NDescriptionsItem label="失败阶段">{{ latestError.stage }}</NDescriptionsItem>
+      <NDescriptionsItem label="可重试">{{ latestError.retryable ? '是' : '否' }}</NDescriptionsItem>
+      <NDescriptionsItem label="建议操作">{{ userActionLabel(latestError.user_action) }}</NDescriptionsItem>
+      <NDescriptionsItem label="错误代码">{{ latestError.code }}</NDescriptionsItem>
     </NDescriptions>
 
     <NDescriptions v-if="latestRouting" label-placement="left" :column="2" bordered size="small">
