@@ -3,7 +3,7 @@
 ## 1. 文档信息
 
 - 版本：v0.4
-- 状态：draft
+- 状态：done
 - 创建时间：2026-06-29
 - 最后更新：2026-06-30
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
@@ -12,7 +12,7 @@
 
 | 类型 | 路径 | 状态 |
 | --- | --- | --- |
-| baseline | `docs/baseline/v0_4_baseline.md` | draft |
+| baseline | `docs/baseline/v0_4_baseline.md` | done |
 
 ## 3. Feature / Task / Status 映射
 
@@ -42,9 +42,9 @@
 | Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 022 | `docs/task/v0_4/task_v0_4_022_quality_report_persistence.md` | `docs/status/v0_4/status_task_v0_4_022_quality_report_persistence.md` | done |
 | Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 023 | `docs/task/v0_4/task_v0_4_023_pipeline_error_web_display.md` | `docs/status/v0_4/status_task_v0_4_023_pipeline_error_web_display.md` | done |
 | Feature 006 | `docs/feature/v0_4/feature_v0_4_006_parse_quality_control.md` | Task 024 | `docs/task/v0_4/task_v0_4_024_quality_control_tests.md` | `docs/status/v0_4/status_task_v0_4_024_quality_control_tests.md` | done |
-| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 025 | `docs/task/v0_4/task_v0_4_025_cross_format_integration_tests.md` | `docs/status/v0_4/status_task_v0_4_025_cross_format_integration_tests.md` | draft |
-| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 026 | `docs/task/v0_4/task_v0_4_026_classification_quality_dataset.md` | `docs/status/v0_4/status_task_v0_4_026_classification_quality_dataset.md` | draft |
-| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 027 | `docs/task/v0_4/task_v0_4_027_v0_4_acceptance.md` | `docs/status/v0_4/status_task_v0_4_027_v0_4_acceptance.md` | draft |
+| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 025 | `docs/task/v0_4/task_v0_4_025_cross_format_integration_tests.md` | `docs/status/v0_4/status_task_v0_4_025_cross_format_integration_tests.md` | done |
+| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 026 | `docs/task/v0_4/task_v0_4_026_classification_quality_dataset.md` | `docs/status/v0_4/status_task_v0_4_026_classification_quality_dataset.md` | done |
+| Feature 007 | `docs/feature/v0_4/feature_v0_4_007_multiformat_acceptance.md` | Task 027 | `docs/task/v0_4/task_v0_4_027_v0_4_acceptance.md` | `docs/status/v0_4/status_task_v0_4_027_v0_4_acceptance.md` | done |
 
 ## 4. 推荐执行顺序
 
@@ -54,11 +54,11 @@
 
 | 类型 | 总数 | draft | ready | done |
 | --- | --- | --- | --- | --- |
-| Feature | 7 | 1 | 0 | 6 |
-| Task | 27 | 3 | 0 | 24 |
+| Feature | 7 | 0 | 0 | 7 |
+| Task | 27 | 0 | 0 | 27 |
 
 ## 6. 备注
 
 - v0.4 Task 编号在版本目录内从 001 重新计数且连续至 027。
-- status 路径仅作为预期交付物记录，本次不创建 `docs/status/v0_4/` 文件。
-- 所有文档需评审后再将具体 Task 从 `draft` 调整为 `ready`。
+- Task 001–027 均已生成对应 status，并通过 v0.4 最终验收。
+- 分类样例集记录真实混淆结果，不将当前规则能力表述为未经评估的准确率承诺。

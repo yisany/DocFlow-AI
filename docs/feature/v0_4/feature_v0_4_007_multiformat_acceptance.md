@@ -4,7 +4,7 @@
 
 - 版本：v0.4
 - Feature 编号：007
-- 状态：draft
+- 状态：done
 - 关联 baseline：`docs/baseline/v0_4_baseline.md`
 - 关联 mapping：`docs/mapping/v0_4_mapping.md`
 - 推荐分支：`feature/v0.4_multiformat_acceptance`
@@ -41,9 +41,9 @@
 
 | Task | 文档路径 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| 025 | `docs/task/v0_4/task_v0_4_025_cross_format_integration_tests.md` | 跨格式集成测试 | draft |
-| 026 | `docs/task/v0_4/task_v0_4_026_classification_quality_dataset.md` | 分类质量样例 | draft |
-| 027 | `docs/task/v0_4/task_v0_4_027_v0_4_acceptance.md` | 版本验收 | draft |
+| 025 | `docs/task/v0_4/task_v0_4_025_cross_format_integration_tests.md` | 跨格式集成测试 | done |
+| 026 | `docs/task/v0_4/task_v0_4_026_classification_quality_dataset.md` | 分类质量样例 | done |
+| 027 | `docs/task/v0_4/task_v0_4_027_v0_4_acceptance.md` | 版本验收 | done |
 
 ## 8. 依赖关系
 

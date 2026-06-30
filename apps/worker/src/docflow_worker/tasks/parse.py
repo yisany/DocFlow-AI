@@ -152,10 +152,6 @@ def process_parse_job(
                     return job
                 stage = PipelineStage.ARTIFACT_WRITE_FAILED
                 quality_artifact = output_dir / "parse_quality.json"
-                quality_artifact.write_text(
-                    json.dumps(job.quality_report, ensure_ascii=False, indent=2),
-                    encoding="utf-8",
-                )
 
             stage = PipelineStage.PARSER_FAILED
             result = parser.parse(
@@ -164,6 +160,11 @@ def process_parse_job(
                 parse_options,
             )
             if quality_artifact is not None:
+                stage = PipelineStage.ARTIFACT_WRITE_FAILED
+                quality_artifact.write_text(
+                    json.dumps(job.quality_report, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
                 result = replace(result, artifacts=(*result.artifacts, quality_artifact))
             stage = PipelineStage.ARTIFACT_WRITE_FAILED
             replace_artifacts(session, job, result, storage)
