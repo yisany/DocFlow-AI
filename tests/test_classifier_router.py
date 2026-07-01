@@ -237,6 +237,25 @@ def test_document_type_and_profile_overrides_have_distinct_sources() -> None:
     assert profile_result.routing_decision.source is RoutingSource.USER_OVERRIDE
 
 
+def test_profile_override_can_replace_the_classified_document_type() -> None:
+    classification = RuleDocumentClassifier().classify(generic_preflight())
+    router = DeterministicParserRouter(default_parser_registry(), default_profile_registry())
+
+    result = router.route(
+        RoutingRequest(
+            format="docx",
+            classification_result=classification,
+            override_mode=OverrideMode.PROFILE,
+            profile="job-guide",
+        )
+    )
+
+    assert result.routing_decision.parser_id == "docx"
+    assert result.routing_decision.profile == "job-guide"
+    assert result.routing_decision.source is RoutingSource.USER_OVERRIDE
+    assert result.classification_result is classification
+
+
 def test_parser_profile_override_rejects_capability_mismatch() -> None:
     parsers = ParserRegistry()
     parsers.register(MinimalDocxParser())

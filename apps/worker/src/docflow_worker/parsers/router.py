@@ -248,10 +248,11 @@ class DeterministicParserRouter:
         format: str,
         document_type: str,
         *,
-        require_document_type_match: bool = False,
+        require_document_type_match: bool = True,
     ) -> ParserCapability | None:
-        if document_type not in profile.supported_document_types and (
-            require_document_type_match or not profile.is_fallback
+        if (
+            require_document_type_match
+            and document_type not in profile.supported_document_types
         ):
             return None
         return next(
@@ -278,8 +279,9 @@ class DeterministicParserRouter:
                 "parser capabilities do not satisfy the selected profile",
                 UserAction.CHANGE_PROFILE,
             )
-        if document_type not in profile.supported_document_types and (
-            require_document_type_match or not profile.is_fallback
+        if (
+            require_document_type_match
+            and document_type not in profile.supported_document_types
         ):
             raise RoutingError(
                 "document_type_profile_mismatch",
