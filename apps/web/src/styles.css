@@ -289,8 +289,7 @@ h2 {
 .download-row small,
 .conversation-row small,
 .metadata dt,
-.empty-state,
-.citation-list small {
+.empty-state {
   color: var(--muted);
   font-size: 12px;
 }
@@ -343,8 +342,7 @@ h2 {
 
 .job-panel > div:first-child > span,
 .job-id,
-.upload-progress,
-.step-number {
+.upload-progress {
   color: var(--muted);
   font-size: 12px;
 }
@@ -358,13 +356,6 @@ h2 {
 
 .inline-progress {
   margin-top: 10px;
-}
-
-.status-note {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .error-text {
@@ -457,36 +448,6 @@ h2 {
   padding: 18px 20px 20px;
 }
 
-.publishable-table {
-  overflow: hidden;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  font-size: 13px;
-}
-
-.publishable-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(130px, 0.42fr) 112px 112px;
-  gap: 12px;
-  align-items: center;
-  padding: 11px 12px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.publishable-row:last-child {
-  border-bottom: 0;
-}
-
-.publishable-row:not(.publishable-head):hover {
-  background: #fafcff;
-}
-
-.publishable-head {
-  color: var(--muted);
-  font-weight: 650;
-  background: #fafbfc;
-}
-
 .publishable-card .doc-cell {
   display: grid;
   gap: 4px;
@@ -515,11 +476,6 @@ h2 {
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.publishable-card .action-cell {
-  display: flex;
-  justify-content: flex-start;
 }
 
 .chat-subheading {
@@ -695,19 +651,4 @@ h2 {
     flex-direction: column;
   }
 
-  .publishable-table {
-    border: 0;
-  }
-
-  .publishable-head {
-    display: none;
-  }
-
-  .publishable-row {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    margin-bottom: 10px;
-    border: 1px solid var(--line-soft);
-    border-radius: 10px;
-  }
 }

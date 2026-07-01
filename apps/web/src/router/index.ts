@@ -3,21 +3,13 @@ import { createRouter, createWebHistory } from 'vue-router'
 import ChatWorkspace from '../pages/ChatWorkspace.vue'
 import DocumentManagement from '../pages/DocumentManagement.vue'
 import DocumentWorkbench from '../pages/DocumentWorkbench.vue'
-import OverviewDashboard from '../pages/OverviewDashboard.vue'
 import PublishingCenter from '../pages/PublishingCenter.vue'
 
 export const routes = [
   {
     path: '/',
-    name: 'overview',
-    component: OverviewDashboard,
-    meta: {
-      label: '工作台总览',
-      eyebrow: 'DocFlow AI / 工作台总览',
-      title: '工作台总览',
-      description: '聚合文档、解析、发布和问答状态，帮助用户判断下一步动作。',
-      hideInTopNav: true,
-    },
+    redirect: { name: 'document-management' },
+    meta: { hideInTopNav: true },
   },
   {
     path: '/document-management',

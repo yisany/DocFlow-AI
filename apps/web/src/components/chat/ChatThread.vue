@@ -2,7 +2,7 @@
 import EmptyState from '../common/EmptyState.vue'
 import LoadingBlock from '../common/LoadingBlock.vue'
 import ChatMessageItem from './ChatMessageItem.vue'
-import type { ChatCitation, ChatMessage, ConversationDetail } from '../../api/types'
+import type { ChatCitation, ConversationDetail } from '../../api/types'
 
 // 消息线程只处理“当前会话如何展示”，不处理发送、SSE 合并或证据焦点计算。
 defineProps<{

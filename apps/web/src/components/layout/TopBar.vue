@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { NMenu, type MenuOption } from 'naive-ui'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { routes } from '../../router'
 
-const navItems = routes
-  .filter((entry) => entry.meta?.hideInTopNav !== true)
-  .map((entry) => ({
-    name: String(entry.name),
-    path: entry.path,
-    label: String(entry.meta?.label ?? entry.name),
-  }))
+const route = useRoute()
+const router = useRouter()
+
+const menuOptions: MenuOption[] = routes.flatMap((entry) => {
+  if (!entry.name || !entry.meta?.label || entry.meta.hideInTopNav === true) {
+    return []
+  }
+  return [{ key: String(entry.name), label: String(entry.meta.label) }]
+})
+
+const activeMenuKey = computed(() => (typeof route.name === 'string' ? route.name : null))
+
+function navigate(key: string | number) {
+  void router.push({ name: String(key) })
+}
 </script>
 
 <template>
@@ -24,17 +34,14 @@ const navItems = routes
       </RouterLink>
 
       <nav class="topbar-nav" aria-label="主导航">
-        <RouterLink
-          v-for="item in navItems"
-          :key="item.name"
-          class="nav-item"
-          :to="item.path"
-        >
-          <span class="nav-dot"></span>
-          {{ item.label }}
-        </RouterLink>
+        <NMenu
+          mode="horizontal"
+          responsive
+          :value="activeMenuKey"
+          :options="menuOptions"
+          @update:value="navigate"
+        />
       </nav>
-
     </div>
   </header>
 </template>
@@ -66,42 +73,7 @@ const navItems = routes
   display: flex;
   flex: 1 1 auto;
   justify-content: center;
-  gap: 4px;
   min-width: 0;
-}
-
-.nav-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 14px;
-  color: #4e5969;
-  border-radius: 8px;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: background 150ms ease, color 150ms ease;
-}
-
-.nav-item:hover {
-  color: var(--text);
-  background: #f7f9fc;
-}
-
-.nav-dot {
-  width: 6px;
-  height: 6px;
-  background: #c9cdd4;
-  border-radius: 50%;
-}
-
-.nav-item.router-link-active {
-  color: var(--brand);
-  font-weight: 650;
-  background: var(--green-soft);
-}
-
-.nav-item.router-link-active .nav-dot {
-  background: var(--brand);
 }
 
 @media (max-width: 1120px) {
@@ -115,10 +87,7 @@ const navItems = routes
     order: 3;
     width: 100%;
     justify-content: flex-start;
-    overflow-x: auto;
-    padding-bottom: 4px;
   }
-
 }
 
 @media (max-width: 680px) {
@@ -130,6 +99,5 @@ const navItems = routes
   .brand {
     min-width: 0;
   }
-
 }
 </style>
