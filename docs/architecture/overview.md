@@ -26,8 +26,9 @@ Web upload (DOCX / Markdown / TXT)
 6. Extractors own physical extraction; business Parsers own semantic organization.
 7. Routing snapshots, quality reports, and controlled pipeline errors remain queryable on ParseJob.
 
-## First milestone
+## Current milestone
 
-The v0.5 routing path supports DOCX (`job-guide`/`generic`), Markdown (`generic`), and TXT (`generic`) through
-one API and Worker workflow. PDF, office formats beyond DOCX, OCR, and additional business Profiles are
-deferred to v0.5.
+The completed v0.5 routing path supports DOCX (`job-guide`/`generic`), Markdown (`generic`), and TXT
+(`generic`) through one API and Worker workflow. PDF, office formats beyond DOCX, and OCR are planned
+for v0.6. New formats must reuse the DocType/Extractor/business Parser split and must not reintroduce
+Profiles as a public routing concept.

@@ -81,8 +81,8 @@ npm --prefix apps/web run build
 - Parser 由能力注册表和确定性 Router 选择；规则低置信度时默认安全回退，LLM 分类仅在
   显式启用且配置完整时作为可选适配器。
 - ParseJob 暴露 v2 路由快照、质量报告和受控阶段错误；普通重试复用原路由决策。
-- TXT 仅支持 UTF-8（含 BOM）或带 BOM 的 UTF-16；Markdown 仅支持 UTF-8。PDF、PPTX、XLSX、
-  OCR 与更多业务 Profile 不属于 v0.4。
+- TXT 仅支持 UTF-8（含 BOM）或带 BOM 的 UTF-16；Markdown 仅支持 UTF-8。PDF、PPTX、XLSX
+  和 OCR 属于 v0.6 规划能力，当前尚未实现。
 - RAGFlow 客户端当前只承载配置与接口边界，不发起真实网络调用。
 - 所有密钥必须通过本地 `.env` 或部署环境变量提供。
 - 本地服务闭环依赖 Redis、API、Worker 和 Web 同时运行；自动化测试使用替身，不依赖真实外部服务。

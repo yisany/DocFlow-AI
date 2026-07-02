@@ -3,7 +3,7 @@
 ## 1. 文档信息
 
 - 版本：v0.5
-- 状态：in_progress
+- 状态：done
 - baseline：`docs/baseline/v0_5_baseline.md`
 - 最后更新：2026-07-02
 
@@ -12,7 +12,6 @@
 | Feature | Feature 文档 | 状态 |
 | --- | --- | --- |
 | Feature 001 | `docs/feature/v0_5/feature_v0_5_001_doctype_parser_routing.md` | done |
-| Feature 002–007 | 见 baseline | 待创建 |
 
 ## 3. Task 映射
 
@@ -24,13 +23,6 @@
 | Task 004 | `docs/task/v0_5/task_v0_5_004_web_parser_routing.md` | `docs/status/v0_5/status_task_v0_5_004_web_parser_routing.md` | done |
 | Task 005 | `docs/task/v0_5/task_v0_5_005_routing_acceptance.md` | `docs/status/v0_5/status_task_v0_5_005_routing_acceptance.md` | done |
 
-## 4. 推荐执行顺序
+## 4. 完成情况
 
-Task 001 → Task 002 → Task 003 → Task 004 → Task 005。
-
-## 5. 当前完成情况
-
-| 类型 | 总数 | 已完成 | 未完成 | 阻塞 |
-| --- | --- | --- | --- | --- |
-| Feature | 1 | 1 | 0 | 0 |
-| Task | 5 | 5 | 0 | 0 |
+Feature 1/1、Task 5/5 已完成。复杂格式扩展迁移至 v0.6。
