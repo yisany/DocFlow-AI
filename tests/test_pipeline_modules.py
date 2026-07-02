@@ -567,6 +567,17 @@ class PipelineModulesTest(TestCase):
             with self.assertRaises(FileNotFoundError):
                 validate_markdown(out, markdown_name="sample.md", require_pages=False)
 
+    def test_validator_ignores_documentation_image_placeholder(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "assets").mkdir()
+            (out / "sample.md").write_text(
+                "# 标题\n\n## 正文\n\n图片语法示例：**![描述](path)**",
+                encoding="utf-8",
+            )
+
+            validate_markdown(out, markdown_name="sample.md", require_pages=False)
+
     def test_zip_dir_contains_product_files_and_excludes_intermediate(self):
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"

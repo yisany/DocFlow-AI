@@ -1,4 +1,4 @@
-from docx_parser.pipeline.processors.profiles import JobGuideProcessor
+from docx_parser.pipeline.processors.profiles import JobGuideParser
 
 
 def parse_structure(
@@ -6,11 +6,11 @@ def parse_structure(
 ) -> dict[str, object]:
     if profile != "job-guide":
         raise ValueError("legacy structure parser only supports job-guide")
-    return JobGuideProcessor().build_structure(cleaned_markdown, title)
+    return JobGuideParser().build_structure(cleaned_markdown, title)
 
 
 def structure_to_markdown(structure: dict[str, object]) -> str:
-    return JobGuideProcessor().render_markdown(structure)
+    return JobGuideParser().render_markdown(structure)
 
 
 def dedupe_preserve_order(items: list[str]) -> list[str]:

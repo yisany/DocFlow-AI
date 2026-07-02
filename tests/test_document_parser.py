@@ -47,7 +47,7 @@ def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> 
         title="MDU-006_螺旋风管安装",
         render_pages=False,
         use_llm=False,
-        profile="job-guide",
+        parser_id="job-guide",
         create_zip=True,
         keep_intermediate=True,
         dpi=144,
@@ -58,7 +58,7 @@ def test_docx_parser_parse_maps_pipeline_outputs_to_protocol(tmp_path: Path) -> 
     ) as convert_mock:
         result = parser.parse(source, output_dir, options)
 
-    assert result.parser_id == "docx"
+    assert result.extractor_id == "docx"
     assert result.source_path == source.resolve()
     assert result.output_dir == output_dir.resolve()
     assert result.primary_markdown == output_dir.resolve() / "MDU-006_螺旋风管安装.md"

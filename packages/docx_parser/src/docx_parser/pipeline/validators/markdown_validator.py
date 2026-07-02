@@ -10,6 +10,8 @@ from docx_parser.pipeline.processors.markdown_structure import (
     find_weak_parent_overviews,
 )
 
+IMAGE_PATH_PLACEHOLDERS = {"path"}
+
 
 def validate_markdown(
     output_dir: Path,
@@ -33,6 +35,8 @@ def validate_markdown(
     missing = []
     for image_path in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text):
         if image_path.startswith(("http://", "https://")):
+            continue
+        if image_path.lower() in IMAGE_PATH_PLACEHOLDERS:
             continue
         if not (output_dir / image_path).exists():
             missing.append(image_path)

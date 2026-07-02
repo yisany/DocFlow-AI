@@ -7,7 +7,7 @@ from typing import Any
 class ParseOptions:
     render_pages: bool = True
     use_llm: bool = False
-    profile: str | None = None
+    parser_id: str | None = None
     title: str | None = None
     create_zip: bool = True
     keep_temp: bool = False
@@ -17,7 +17,7 @@ class ParseOptions:
 
 @dataclass(frozen=True, slots=True)
 class ParseResult:
-    parser_id: str
+    extractor_id: str
     source_path: Path
     output_dir: Path
     primary_markdown: Path

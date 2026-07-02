@@ -10,7 +10,7 @@ from docx import Document as DocxDocument
 
 
 @pytest.mark.parametrize(
-    ("filename", "content_type", "content", "parser_id", "profile"),
+    ("filename", "content_type", "content", "extractor_id", "parser_id"),
     [
         (
             "guide.docx",
@@ -41,8 +41,8 @@ def test_upload_route_parse_quality_and_download_for_supported_formats(
     filename: str,
     content_type: str,
     content: bytes | str,
+    extractor_id: str,
     parser_id: str,
-    profile: str,
 ) -> None:
     monkeypatch.setenv("LLM_ENABLE", "False")
     client, session_factory, enqueued = make_api_client(
@@ -74,8 +74,9 @@ def test_upload_route_parse_quality_and_download_for_supported_formats(
         response = client.get(f"/api/parse-jobs/{job_id}")
         assert response.status_code == 200
         body = response.json()
-        assert body["routing_snapshot"]["routing_decision"]["parser_id"] == parser_id
-        assert body["routing_snapshot"]["routing_decision"]["profile"] == profile
+        assert body["routing_snapshot"]["schema_version"] == "2"
+        assert body["routing_snapshot"]["extractor"]["extractor_id"] == extractor_id
+        assert body["routing_snapshot"]["parser"]["parser_id"] == parser_id
         assert body["quality_report"]["quality_level"] in {"ok", "warning", "degraded"}
         assert body["pipeline_error"] is None
 

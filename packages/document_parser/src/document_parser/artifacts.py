@@ -8,7 +8,7 @@ from document_parser.models import ParseResult
 
 def write_text_artifacts(
     *,
-    parser_id: str,
+    extractor_id: str,
     source_path: Path,
     output_dir: Path,
     markdown: str,
@@ -32,12 +32,12 @@ def write_text_artifacts(
             archive.write(manifest_path, manifest_path.name)
         artifacts.append(zip_path)
     return ParseResult(
-        parser_id=parser_id,
+        extractor_id=extractor_id,
         source_path=source_path,
         output_dir=output_dir,
         primary_markdown=markdown_path,
         artifacts=tuple(artifacts),
-        metadata={"profile": "generic", "block_count": len(document.blocks)},
+        metadata={"parser_id": "generic", "block_count": len(document.blocks)},
     )
 
 

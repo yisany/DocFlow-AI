@@ -10,8 +10,8 @@ from document_parser import (
     ExtractedMedia,
     ExtractedTable,
     ExtractionCapability,
+    ExtractorCapability,
     ParseOptions,
-    ParserCapability,
     ParseResult,
     PipelineError,
     PipelineStage,
@@ -47,12 +47,12 @@ class MarkdownEncodingError(ValueError):
 
 
 class MarkdownParser:
-    parser_id = "markdown"
-    format = "markdown"
+    extractor_id = "markdown"
+    format = "md"
     supported_extensions = frozenset({".md", ".markdown"})
-    capability = ParserCapability(
-        parser_id="markdown",
-        supported_formats=frozenset({"markdown"}),
+    capability = ExtractorCapability(
+        extractor_id="markdown",
+        supported_doc_types=frozenset({"md"}),
         extraction_capabilities=frozenset(
             {
                 ExtractionCapability.HEADINGS,
@@ -65,8 +65,8 @@ class MarkdownParser:
                 ExtractionCapability.METADATA,
             }
         ),
-        supported_options=frozenset({"create_zip", "profile", "title"}),
-        parser_version="1",
+        supported_options=frozenset({"create_zip", "parser_id", "title"}),
+        extractor_version="1",
     )
 
     def supports(self, source_path: Path) -> bool:
@@ -80,7 +80,7 @@ class MarkdownParser:
         lines = text.splitlines()[: limits.max_lines]
         headings = [match.group(2) for line in lines if (match := _HEADING.match(line))]
         return PreflightResult(
-            format="markdown",
+            format="md",
             content_features={
                 "title": headings[0] if headings else "",
                 "heading_samples": headings,
@@ -96,14 +96,14 @@ class MarkdownParser:
     def parse(
         self, source_path: Path, output_dir: Path, options: ParseOptions
     ) -> ParseResult:
-        profile = options.profile or "generic"
-        if profile != "generic":
-            raise ValueError("MarkdownParser only supports the generic profile")
+        parser_id = options.parser_id or "generic"
+        if parser_id != "generic":
+            raise ValueError("MarkdownParser only supports the generic parser")
         document = self.extract(source_path)
         title = options.title or source_path.stem
         markdown = text_with_title(_read_markdown(source_path), title)
         return write_text_artifacts(
-            parser_id=self.parser_id,
+            extractor_id=self.extractor_id,
             source_path=source_path,
             output_dir=output_dir,
             markdown=markdown,
@@ -210,7 +210,7 @@ def _extract_markdown(text: str) -> ExtractedDocument:
         tables=tuple(tables),
         media=tuple(media),
         source_metadata={
-            "format": "markdown",
+            "format": "md",
             "extraction_capabilities": sorted(MarkdownParser.capability.extraction_capabilities),
         },
         warnings=tuple(warnings),

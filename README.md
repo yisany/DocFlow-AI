@@ -1,7 +1,7 @@
 # DocFlow AI
 
 DocFlow AI 是一个面向多格式文档的解析、知识库构建与智能问答平台。当前支持上传 DOCX、
-Markdown、TXT，经异步分类、确定性路由和质量检查生成标准产物，再提交 RAGFlow 入库并基于
+Markdown、TXT，经异步 Parser 选择、确定性路由和质量检查生成标准产物，再提交 RAGFlow 入库并基于
 知识库创建会话。
 
 ## 项目结构
@@ -76,10 +76,11 @@ npm --prefix apps/web run build
 
 ## 当前边界
 
-- DOCX 支持 `job-guide` 与 `generic` Profile；Markdown、TXT 使用 `generic` Profile。
-- Parser/Profile 由能力注册表和确定性 Router 选择；规则低置信度时默认安全回退，LLM 分类仅在
+- DOCX 支持 `job-guide` 与 `generic` 业务 Parser；Markdown、TXT 使用 `generic` Parser。
+- DocType 由文件扩展名确定，Extractor 负责物理提取，Parser 负责业务语义处理。
+- Parser 由能力注册表和确定性 Router 选择；规则低置信度时默认安全回退，LLM 分类仅在
   显式启用且配置完整时作为可选适配器。
-- ParseJob 暴露可复用的路由快照、质量报告和受控阶段错误；普通重试复用原路由决策。
+- ParseJob 暴露 v2 路由快照、质量报告和受控阶段错误；普通重试复用原路由决策。
 - TXT 仅支持 UTF-8（含 BOM）或带 BOM 的 UTF-16；Markdown 仅支持 UTF-8。PDF、PPTX、XLSX、
   OCR 与更多业务 Profile 不属于 v0.4。
 - RAGFlow 客户端当前只承载配置与接口边界，不发起真实网络调用。

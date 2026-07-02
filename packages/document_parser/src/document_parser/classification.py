@@ -4,11 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from document_parser.routing import (
-    ClassificationResult,
-    ClassificationSource,
-    PreflightResult,
-)
+from document_parser.routing import ParserSelection, ParserSelectionSource, PreflightResult
 
 
 class ClassificationEvidence(StrEnum):
@@ -37,7 +33,7 @@ class RuleDocumentClassifier:
     def __init__(self, config: RuleClassifierConfig | None = None) -> None:
         self.config = config or RuleClassifierConfig()
 
-    def classify(self, preflight: PreflightResult) -> ClassificationResult:
+    def classify(self, preflight: PreflightResult) -> ParserSelection:
         title = str(preflight.content_features.get("title", ""))
         headings = preflight.content_features.get("heading_samples", ())
         heading_text = "\n".join(str(item) for item in headings)
@@ -69,17 +65,17 @@ class RuleDocumentClassifier:
 
         score = max(0.0, min(score, 1.0))
         if score >= self.config.confidence_threshold:
-            return ClassificationResult(
-                document_type="job_guide",
+            return ParserSelection(
+                parser_id="job-guide",
                 confidence=score,
-                source=ClassificationSource.RULE,
+                source=ParserSelectionSource.RULE,
                 evidence=tuple(evidence),
                 classifier_version=self.config.classifier_version,
             )
-        return ClassificationResult(
-            document_type="generic",
+        return ParserSelection(
+            parser_id="generic",
             confidence=max(0.5, 1.0 - score),
-            source=ClassificationSource.FALLBACK,
+            source=ParserSelectionSource.FALLBACK,
             evidence=tuple(evidence),
             classifier_version=self.config.classifier_version,
         )
@@ -96,7 +92,7 @@ class LlmClassifierConfig:
     timeout_seconds: float = 10.0
     adapter_version: str = "llm-classifier-adapter:1"
     prompt_version: str = "document-classification-prompt:1"
-    allowed_document_types: frozenset[str] = frozenset({"job_guide", "generic"})
+    allowed_parser_ids: frozenset[str] = frozenset({"job-guide", "generic"})
 
     def __post_init__(self) -> None:
         if not 0.0 < self.confidence_threshold <= 1.0:
@@ -114,13 +110,13 @@ class LlmDocumentClassifier:
         self.client = client
         self.config = config or LlmClassifierConfig()
 
-    def classify(self, preflight: PreflightResult) -> ClassificationResult | None:
+    def classify(self, preflight: PreflightResult) -> ParserSelection | None:
         if not self.config.enabled or self.client is None:
             return None
         prompt = _build_classification_prompt(preflight, self.config.prompt_version)
         try:
             payload = json.loads(self.client.classify(prompt, self.config.timeout_seconds))
-            document_type = payload["document_type"]
+            parser_id = payload["parser_id"]
             confidence = float(payload["confidence"])
         except (
             KeyError,
@@ -132,14 +128,14 @@ class LlmDocumentClassifier:
             RuntimeError,
         ):
             return None
-        if document_type not in self.config.allowed_document_types:
+        if parser_id not in self.config.allowed_parser_ids:
             return None
         if not 0.0 <= confidence <= 1.0 or confidence < self.config.confidence_threshold:
             return None
-        return ClassificationResult(
-            document_type=document_type,
+        return ParserSelection(
+            parser_id=parser_id,
             confidence=confidence,
-            source=ClassificationSource.LLM,
+            source=ParserSelectionSource.LLM,
             evidence=(ClassificationEvidence.LLM_CONTROLLED_RESULT,),
             classifier_version=self.config.adapter_version,
         )
@@ -154,9 +150,9 @@ class DocumentClassificationService:
         self.rule_classifier = rule_classifier
         self.llm_classifier = llm_classifier
 
-    def classify(self, preflight: PreflightResult) -> ClassificationResult:
+    def classify(self, preflight: PreflightResult) -> ParserSelection:
         rule_result = self.rule_classifier.classify(preflight)
-        if rule_result.source is ClassificationSource.RULE:
+        if rule_result.source is ParserSelectionSource.RULE:
             return rule_result
         if self.llm_classifier is not None:
             llm_result = self.llm_classifier.classify(preflight)
@@ -175,6 +171,6 @@ def _build_classification_prompt(preflight: PreflightResult, prompt_version: str
     }
     return (
         f"prompt_version={prompt_version}\n"
-        "Classify as job_guide or generic. Return JSON with document_type and confidence.\n"
+        "Select parser_id job-guide or generic. Return JSON with parser_id and confidence.\n"
         f"features={json.dumps(features, ensure_ascii=False)}"
     )

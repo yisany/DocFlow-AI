@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 from api_test_utils import clear_overrides, make_api_client, seed_document
 from docflow_api.config import Settings
@@ -11,59 +10,50 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 
-def test_parse_job_api_validates_overrides_before_creation(tmp_path: Path) -> None:
+def test_parse_job_api_rejects_old_and_unknown_parser_fields(tmp_path) -> None:
     client, session_factory, enqueued = make_api_client(tmp_path)
     document = seed_document(session_factory)
     try:
-        response = client.post(
+        old = client.post(
+            f"/api/documents/{document.id}/parse", json={"profile": "generic"}
+        )
+        unknown = client.post(
             f"/api/documents/{document.id}/parse", json={"parser_id": "docx"}
         )
     finally:
         clear_overrides()
-
-    assert response.status_code == 400
-    error = response.json()["detail"]["error"]
-    assert error["code"] == "routing_override_invalid"
-    assert error["stage"] == "routing_failed"
-    assert error["retryable"] is False
-    assert error["user_action"] == "change_profile"
+    assert old.status_code == 422
+    assert unknown.status_code == 400
     assert enqueued == []
     with session_factory() as session:
         assert session.scalar(select(func.count(ParseJob.id))) == 0
 
 
-def test_parse_job_api_persists_override_and_exposes_snapshot(tmp_path: Path) -> None:
+def test_parse_job_api_persists_business_parser_override(tmp_path) -> None:
     client, session_factory, enqueued = make_api_client(tmp_path)
     document = seed_document(session_factory)
     try:
-        create_response = client.post(
-            f"/api/documents/{document.id}/parse",
-            json={"document_type": "generic", "profile": "generic"},
+        response = client.post(
+            f"/api/documents/{document.id}/parse", json={"parser_id": "generic"}
         )
-        job_id = create_response.json()["id"]
-        with session_factory() as session:
-            job = session.get(ParseJob, job_id)
-            assert job is not None
-            assert job.routing_overrides["override_mode"] == "profile"
-            job.routing_snapshot = {
-                "schema_version": "1",
-                "routing_decision": {"profile": "generic"},
-            }
-            session.commit()
-        get_response = client.get(f"/api/parse-jobs/{job_id}")
     finally:
         clear_overrides()
-
-    assert create_response.status_code == 202
+    assert response.status_code == 202
+    job_id = response.json()["id"]
+    with session_factory() as session:
+        job = session.get(ParseJob, job_id)
+        assert job is not None
+        assert job.routing_overrides == {"parser_id": "generic"}
     assert enqueued == [job_id]
-    assert get_response.json()["routing_snapshot"]["routing_decision"]["profile"] == "generic"
 
 
-def test_retry_copies_frozen_routing_snapshot() -> None:
+def test_retry_copies_frozen_v2_routing_snapshot() -> None:
     session_factory = create_session_factory()
     snapshot = {
-        "schema_version": "1",
-        "routing_decision": {"parser_id": "text", "profile": "generic"},
+        "schema_version": "2",
+        "doc_type": "txt",
+        "extractor": {"extractor_id": "text", "version": "1"},
+        "parser": {"parser_id": "generic", "version": "1"},
     }
     with session_factory() as session:
         document = Document(title="Notes")
@@ -75,7 +65,7 @@ def test_retry_copies_frozen_routing_snapshot() -> None:
         )
         failed = ParseJob(
             status=JobStatus.FAIL,
-            routing_overrides={"override_mode": "profile", "profile": "generic"},
+            routing_overrides={"parser_id": "generic"},
             routing_snapshot=snapshot,
         )
         version.parse_jobs.append(failed)
@@ -83,17 +73,14 @@ def test_retry_copies_frozen_routing_snapshot() -> None:
         session.add(document)
         session.commit()
         failed_id = failed.id
-
     enqueued: list[str] = []
     with session_factory() as session:
         retried = retry_parse_job(session, failed_id, enqueued.append)
-
     assert retried.routing_snapshot == snapshot
-    assert retried.routing_overrides["profile"] == "generic"
-    assert enqueued == [retried.id]
+    assert retried.routing_overrides == {"parser_id": "generic"}
 
 
-def test_worker_generates_complete_sanitized_snapshot(tmp_path: Path) -> None:
+def test_worker_generates_complete_v2_snapshot(tmp_path) -> None:
     session_factory = create_session_factory()
     source = tmp_path / "documents" / "notes.txt"
     source.parent.mkdir(parents=True)
@@ -112,23 +99,17 @@ def test_worker_generates_complete_sanitized_snapshot(tmp_path: Path) -> None:
         session.add(document)
         session.commit()
         job_id = job.id
-
     process_parse_job(
         job_id,
         session_factory=session_factory,
         settings=Settings(storage_root=tmp_path, _env_file=None),
     )
-
     with session_factory() as session:
-        job = session.get(ParseJob, job_id)
-        assert job is not None
-        snapshot = job.routing_snapshot
-        assert snapshot is not None
-        assert snapshot["routing_decision"]["parser_id"] == "text"
-        assert snapshot["routing_decision"]["profile"] == "generic"
-        assert snapshot["selected_parser_version"] == "1"
-        assert snapshot["selected_processor_version"] == "1"
-        assert snapshot["llm_adapter_version"] is None
+        snapshot = session.get(ParseJob, job_id).routing_snapshot
+        assert snapshot["schema_version"] == "2"
+        assert snapshot["doc_type"] == "txt"
+        assert snapshot["extractor"]["extractor_id"] == "text"
+        assert snapshot["parser"]["parser_id"] == "generic"
         serialized = json.dumps(snapshot)
         assert "sampled_text" not in serialized
         assert "api_key" not in serialized

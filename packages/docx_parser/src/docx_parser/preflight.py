@@ -13,6 +13,7 @@ class DocxProbeLimits:
     max_headings: int = 20
     max_paragraphs: int = 40
     max_tables: int = 10
+    max_table_rows: int = 20
     max_table_columns: int = 12
     max_sampled_chars: int = 8_000
 
@@ -24,6 +25,7 @@ class DocxProbeLimits:
                 self.max_headings,
                 self.max_paragraphs,
                 self.max_tables,
+                self.max_table_rows,
                 self.max_table_columns,
                 self.max_sampled_chars,
             )
@@ -51,23 +53,30 @@ def probe_docx(source_path: Path, limits: DocxProbeLimits | None = None) -> Pref
         text = paragraph.text.strip()
         if not text:
             continue
-        if _heading_level(paragraph.style.name if paragraph.style else "") is not None:
+        style_name = paragraph.style.name if paragraph.style else ""
+        if _heading_level(style_name or "") is not None:
             if len(heading_samples) < limits.max_headings:
                 heading_samples.append(text)
         elif len(paragraph_samples) < limits.max_paragraphs:
             paragraph_samples.append(text)
 
     table_headers = []
+    table_cell_samples: list[str] = []
     for table in document.tables[: limits.max_tables]:
         if not table.rows:
             continue
         table_headers.append(
             [cell.text.strip() for cell in table.rows[0].cells[: limits.max_table_columns]]
         )
+        for row in table.rows[: limits.max_table_rows]:
+            for cell in row.cells[: limits.max_table_columns]:
+                text = cell.text.strip()
+                if text:
+                    table_cell_samples.append(text)
 
-    sampled_text = "\n".join([*heading_samples, *paragraph_samples])[
-        : limits.max_sampled_chars
-    ]
+    sampled_text = "\n".join(
+        [*heading_samples, *paragraph_samples, *table_cell_samples]
+    )[: limits.max_sampled_chars]
     properties = document.core_properties
     return PreflightResult(
         format="docx",

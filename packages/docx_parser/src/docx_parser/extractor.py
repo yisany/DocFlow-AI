@@ -138,7 +138,7 @@ def _iter_body_items(document: DocxDocument) -> Iterator[Paragraph | Table]:
 
 def _paragraph_type(paragraph: Paragraph) -> tuple[BlockType, int | None]:
     style = paragraph.style
-    style_name = getattr(style, "name", "")
+    style_name = getattr(style, "name", "") or ""
     normalized = style_name.strip().lower()
     if normalized.startswith("heading "):
         suffix = normalized.removeprefix("heading ")

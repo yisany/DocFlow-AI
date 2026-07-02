@@ -5,7 +5,7 @@ from document_parser import (
     ExtractedDocument,
     ExtractionCapability,
     ParseOptions,
-    ProfileCapability,
+    ParserCapability,
 )
 
 JOB_GUIDE_SECTIONS = (
@@ -21,10 +21,10 @@ JOB_GUIDE_SECTIONS = (
 )
 
 
-class GenericProfileProcessor:
-    capability = ProfileCapability(
-        profile="generic",
-        supported_document_types=frozenset({"generic"}),
+class GenericParser:
+    capability = ParserCapability(
+        parser_id="generic",
+        supported_doc_types=frozenset({"txt", "md", "docx"}),
         required_extraction_capabilities=frozenset({ExtractionCapability.PARAGRAPHS}),
         optional_extraction_capabilities=frozenset(
             {
@@ -40,9 +40,8 @@ class GenericProfileProcessor:
         output_semantics=frozenset(
             {"preserved_reading_order", "basic_structure", "basic_chunk_hints"}
         ),
-        compatible_formats=frozenset({"docx", "markdown", "txt"}),
         is_fallback=True,
-        processor_version="1",
+        parser_version="1",
     )
 
     def process(self, document: ExtractedDocument, options: ParseOptions) -> ExtractedDocument:
@@ -62,7 +61,7 @@ class GenericProfileProcessor:
             document,
             source_metadata={
                 **document.source_metadata,
-                "profile": self.capability.profile,
+                "parser_id": self.capability.parser_id,
                 "chunk_hints": {"heading_order_indexes": heading_indexes},
             },
             warnings=warnings,
@@ -71,7 +70,7 @@ class GenericProfileProcessor:
     def build_structure(self, cleaned_markdown: str, title: str) -> dict[str, object]:
         return {
             "title": title,
-            "profile": self.capability.profile,
+            "parser_id": self.capability.parser_id,
             "content": cleaned_markdown.strip(),
         }
 
@@ -83,10 +82,10 @@ class GenericProfileProcessor:
         return f"# {title}\n\n{content}\n" if content else f"# {title}\n"
 
 
-class JobGuideProcessor:
-    capability = ProfileCapability(
-        profile="job-guide",
-        supported_document_types=frozenset({"job_guide"}),
+class JobGuideParser:
+    capability = ParserCapability(
+        parser_id="job-guide",
+        supported_doc_types=frozenset({"docx"}),
         required_extraction_capabilities=frozenset(
             {
                 ExtractionCapability.HEADINGS,
@@ -101,9 +100,8 @@ class JobGuideProcessor:
         output_semantics=frozenset(
             {"procedure_steps", "quality_standards", "safety_notes", "references"}
         ),
-        compatible_formats=frozenset({"docx"}),
         is_fallback=False,
-        processor_version="1",
+        parser_version="1",
     )
 
     def process(self, document: ExtractedDocument, options: ParseOptions) -> ExtractedDocument:
@@ -119,7 +117,7 @@ class JobGuideProcessor:
         return replace(
             document,
             blocks=tuple(blocks),
-            source_metadata={**document.source_metadata, "profile": self.capability.profile},
+            source_metadata={**document.source_metadata, "parser_id": self.capability.parser_id},
         )
 
     def build_structure(self, cleaned_markdown: str, title: str) -> dict[str, object]:
@@ -138,7 +136,7 @@ class JobGuideProcessor:
         for section, _ in JOB_GUIDE_SECTIONS:
             content = "\n".join(_dedupe_preserve_order(buckets[section])).strip()
             sections.append({"title": section, "content": content})
-        return {"title": title, "profile": self.capability.profile, "sections": sections}
+        return {"title": title, "parser_id": self.capability.parser_id, "sections": sections}
 
     def render_markdown(self, structure: dict[str, object]) -> str:
         lines = [
@@ -160,16 +158,16 @@ class JobGuideProcessor:
         return "\n".join(lines).strip() + "\n"
 
 
-def get_profile_processor(profile: str) -> GenericProfileProcessor | JobGuideProcessor:
-    if profile == "generic":
-        return GenericProfileProcessor()
-    if profile == "job-guide":
-        return JobGuideProcessor()
-    raise ValueError(f"unsupported DOCX profile: {profile}")
+def get_parser_processor(parser_id: str) -> GenericParser | JobGuideParser:
+    if parser_id == "generic":
+        return GenericParser()
+    if parser_id == "job-guide":
+        return JobGuideParser()
+    raise ValueError(f"unsupported DOCX parser: {parser_id}")
 
 
-def profile_processors() -> tuple[GenericProfileProcessor | JobGuideProcessor, ...]:
-    return GenericProfileProcessor(), JobGuideProcessor()
+def parser_processors() -> tuple[GenericParser | JobGuideParser, ...]:
+    return GenericParser(), JobGuideParser()
 
 
 def _match_job_guide_section(text: str) -> str | None:

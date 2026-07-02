@@ -21,33 +21,31 @@ const emit = defineEmits<{
   routingOverride: [override: ParseRoutingOverride]
 }>()
 
-const routingMode = ref<'auto' | 'document_type' | 'profile' | 'parser_profile'>('auto')
-const documentType = ref<'generic' | 'job_guide'>('generic')
-const profile = ref<'generic' | 'job-guide'>('generic')
-const parserId = ref<'docx' | 'markdown' | 'text'>('docx')
+const routingMode = ref<'auto' | 'parser'>('auto')
+const parserId = ref<'generic' | 'job-guide'>('generic')
 const latestRouting = computed(() => props.row.parseJobs[0]?.routing_snapshot ?? null)
 const latestQuality = computed(() => props.row.parseJobs[0]?.quality_report ?? null)
 const latestError = computed(() => props.row.parseJobs[0]?.pipeline_error ?? null)
 
 const routingModeOptions = [
   { label: '自动识别', value: 'auto' },
-  { label: '覆盖文档类型', value: 'document_type' },
-  { label: '覆盖 Profile', value: 'profile' },
-  { label: '指定 Parser + Profile', value: 'parser_profile' },
+  { label: '指定 Parser', value: 'parser' },
 ]
-const documentTypeOptions = [
-  { label: '通用文档', value: 'generic' },
-  { label: '作业指导书', value: 'job_guide' },
-]
-const profileOptions = [
-  { label: 'generic', value: 'generic' },
-  { label: 'job-guide', value: 'job-guide' },
-]
-const parserOptions = [
-  { label: 'docx', value: 'docx' },
-  { label: 'markdown', value: 'markdown' },
-  { label: 'text', value: 'text' },
-]
+const currentFilename = computed(() =>
+  props.row.detail?.latest_version?.original_filename
+    ?? props.row.document.latest_version?.original_filename
+    ?? '',
+)
+const currentDocType = computed<'txt' | 'md' | 'docx'>(() => {
+  const extension = currentFilename.value.toLowerCase().split('.').pop()
+  if (extension === 'txt') return 'txt'
+  if (extension === 'md' || extension === 'markdown') return 'md'
+  return 'docx'
+})
+const parserOptions = computed(() => [
+  { label: '通用', value: 'generic' },
+  ...(currentDocType.value === 'docx' ? [{ label: '作业指导书', value: 'job-guide' }] : []),
+])
 
 const qualityLabels: Record<QualityLevel, string> = {
   ok: '正常',
@@ -59,7 +57,7 @@ const qualityLabels: Record<QualityLevel, string> = {
 const userActionLabels: Record<string, string> = {
   none: '无需操作',
   reupload_file: '重新上传文件',
-  change_profile: '更换 Profile 后重试',
+  change_profile: '更换 Parser 后重试',
   reduce_file_size: '缩小文件后重试',
   check_file_encoding: '检查文件编码',
   contact_admin: '联系管理员',
@@ -72,13 +70,8 @@ function userActionLabel(action: string): string {
 
 function submitRoutingOverride() {
   const override: ParseRoutingOverride = {}
-  if (routingMode.value === 'document_type') {
-    override.document_type = documentType.value
-  } else if (routingMode.value === 'profile') {
-    override.profile = profile.value
-  } else if (routingMode.value === 'parser_profile') {
+  if (routingMode.value === 'parser') {
     override.parser_id = parserId.value
-    override.profile = profile.value
   }
   emit('routingOverride', override)
 }
@@ -191,34 +184,23 @@ function renderToneTag(label: string, tone: Tone) {
     </NDescriptions>
 
     <NDescriptions v-if="latestRouting" label-placement="left" :column="2" bordered size="small">
-      <NDescriptionsItem label="物理格式">{{ latestRouting.format }}</NDescriptionsItem>
-      <NDescriptionsItem label="自动分类">
-        {{ latestRouting.classification_result.document_type }}
-        ({{ latestRouting.classification_result.source }})
+      <NDescriptionsItem label="DocType">{{ latestRouting.doc_type }}</NDescriptionsItem>
+      <NDescriptionsItem label="Extractor">
+        {{ latestRouting.extractor.extractor_id }} / {{ latestRouting.extractor.version }}
       </NDescriptionsItem>
-      <NDescriptionsItem label="Parser/Profile">
-        {{ latestRouting.routing_decision.parser_id }} / {{ latestRouting.routing_decision.profile }}
+      <NDescriptionsItem label="Parser">
+        {{ latestRouting.parser.parser_id }} / {{ latestRouting.parser.version }}
       </NDescriptionsItem>
-      <NDescriptionsItem label="路由来源/覆盖">
-        {{ latestRouting.routing_decision.source }} /
-        {{ latestRouting.routing_decision.override_mode }}
+      <NDescriptionsItem label="Parser 来源">
+        {{ latestRouting.parser.source }}
       </NDescriptionsItem>
     </NDescriptions>
 
     <div class="routing-controls">
       <NSelect v-model:value="routingMode" :options="routingModeOptions" />
+      <div class="doc-type-field">DocType：{{ currentDocType }}</div>
       <NSelect
-        v-if="routingMode === 'document_type'"
-        v-model:value="documentType"
-        :options="documentTypeOptions"
-      />
-      <NSelect
-        v-if="routingMode === 'profile' || routingMode === 'parser_profile'"
-        v-model:value="profile"
-        :options="profileOptions"
-      />
-      <NSelect
-        v-if="routingMode === 'parser_profile'"
+        v-if="routingMode === 'parser'"
         v-model:value="parserId"
         :options="parserOptions"
       />
@@ -264,6 +246,11 @@ function renderToneTag(label: string, tone: Tone) {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
   align-items: center;
+}
+
+.doc-type-field {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .drawer-section-heading h3 {

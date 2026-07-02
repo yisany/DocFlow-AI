@@ -7,8 +7,8 @@ from document_parser import (
     ExtractedBlock,
     ExtractedDocument,
     ExtractionCapability,
+    ExtractorCapability,
     ParseOptions,
-    ParserCapability,
     ParseResult,
     PipelineError,
     PipelineStage,
@@ -44,12 +44,12 @@ class TextProbeLimits:
 
 
 class TextParser:
-    parser_id = "text"
+    extractor_id = "text"
     format = "txt"
     supported_extensions = frozenset({".txt"})
-    capability = ParserCapability(
-        parser_id="text",
-        supported_formats=frozenset({"txt"}),
+    capability = ExtractorCapability(
+        extractor_id="text",
+        supported_doc_types=frozenset({"txt"}),
         extraction_capabilities=frozenset(
             {
                 ExtractionCapability.PARAGRAPHS,
@@ -58,8 +58,8 @@ class TextParser:
                 ExtractionCapability.METADATA,
             }
         ),
-        supported_options=frozenset({"create_zip", "profile", "title"}),
-        parser_version="1",
+        supported_options=frozenset({"create_zip", "parser_id", "title"}),
+        extractor_version="1",
     )
 
     def supports(self, source_path: Path) -> bool:
@@ -118,14 +118,14 @@ class TextParser:
     def parse(
         self, source_path: Path, output_dir: Path, options: ParseOptions
     ) -> ParseResult:
-        profile = options.profile or "generic"
-        if profile != "generic":
-            raise ValueError("TextParser only supports the generic profile")
+        parser_id = options.parser_id or "generic"
+        if parser_id != "generic":
+            raise ValueError("TextParser only supports the generic parser")
         document = self.extract(source_path)
         title = options.title or source_path.stem
         body = "\n\n".join(block.text for block in document.blocks)
         return write_text_artifacts(
-            parser_id=self.parser_id,
+            extractor_id=self.extractor_id,
             source_path=source_path,
             output_dir=output_dir,
             markdown=f"# {title}\n\n{body}\n",

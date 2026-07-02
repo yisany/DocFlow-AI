@@ -199,8 +199,6 @@ def create_document_parse_job(
     try:
         routing_overrides = routing_overrides_for_request(
             original_filename=version.original_filename,
-            document_type=request.document_type if request else None,
-            profile=request.profile if request else None,
             parser_id=request.parser_id if request else None,
         )
         job = create_parse_job(

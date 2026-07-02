@@ -2,27 +2,27 @@ from pathlib import Path
 
 from document_parser import (
     ExtractedDocument,
+    ExtractorCapability,
     ParseOptions,
-    ParserCapability,
     ParseResult,
     PreflightResult,
 )
 
 from docx_parser.extractor import DOCX_EXTRACTION_CAPABILITIES, extract_docx
 from docx_parser.pipeline.convert import convert_document
-from docx_parser.pipeline.processors.profiles import get_profile_processor
+from docx_parser.pipeline.processors.profiles import get_parser_processor
 from docx_parser.preflight import DocxProbeLimits, probe_docx
 
 
 class DocxParser:
     """Run the DOCX pipeline through the format-neutral parser protocol."""
 
-    parser_id = "docx"
+    extractor_id = "docx"
     format = "docx"
     supported_extensions = frozenset({".docx"})
-    capability = ParserCapability(
-        parser_id="docx",
-        supported_formats=frozenset({"docx"}),
+    capability = ExtractorCapability(
+        extractor_id="docx",
+        supported_doc_types=frozenset({"docx"}),
         extraction_capabilities=DOCX_EXTRACTION_CAPABILITIES,
         supported_options=frozenset(
             {
@@ -30,13 +30,13 @@ class DocxParser:
                 "dpi",
                 "keep_intermediate",
                 "keep_temp",
-                "profile",
+                "parser_id",
                 "render_pages",
                 "title",
                 "use_llm",
             }
         ),
-        parser_version="1",
+        extractor_version="2",
     )
 
     def supports(self, source_path: Path) -> bool:
@@ -65,8 +65,8 @@ class DocxParser:
         if options.dpi <= 0:
             raise ValueError("ParseOptions.dpi must be greater than zero")
 
-        profile = options.profile or "job-guide"
-        get_profile_processor(profile)
+        parser_id = options.parser_id or "job-guide"
+        get_parser_processor(parser_id)
         conversion = convert_document(
             input_file=source_path,
             output_dir=output_dir,
@@ -78,7 +78,7 @@ class DocxParser:
             keep_intermediate=options.keep_intermediate,
             llm_rewrite=options.use_llm,
             no_llm=not options.use_llm,
-            profile=profile,
+            profile=parser_id,
             dpi=options.dpi,
         )
 
@@ -90,15 +90,15 @@ class DocxParser:
             artifacts.append(conversion.zip_path)
 
         return ParseResult(
-            parser_id=self.parser_id,
+            extractor_id=self.extractor_id,
             source_path=source_path,
             output_dir=output_dir,
             primary_markdown=conversion.markdown_path,
             artifacts=tuple(artifacts),
             metadata={
-                "profile": profile,
+                "parser_id": parser_id,
                 "render_pages": options.render_pages,
-                "llm_enabled": options.use_llm and profile == "job-guide",
+                "llm_enabled": options.use_llm and parser_id == "job-guide",
                 "zip_created": conversion.zip_path is not None,
                 "assets_dir": str(conversion.assets_dir),
                 "knowledge_markdown": str(conversion.kb_markdown_path),

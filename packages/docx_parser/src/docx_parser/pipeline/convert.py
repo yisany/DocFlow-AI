@@ -22,7 +22,7 @@ from docx_parser.pipeline.processors.kb_enhancer import run_kb_enhancement_pipel
 from docx_parser.pipeline.processors.layout_context_mapper import build_layout_context_outputs
 from docx_parser.pipeline.processors.llm_rewriter import rewrite_with_llm_pipeline
 from docx_parser.pipeline.processors.markdown_structure import add_parent_section_overviews
-from docx_parser.pipeline.processors.profiles import get_profile_processor
+from docx_parser.pipeline.processors.profiles import get_parser_processor
 from docx_parser.pipeline.processors.ragflow_cleanup import cleanup_empty_sections_from_file
 from docx_parser.pipeline.processors.ragflow_markdown_builder import (
     build_ragflow_markdown_from_file,
@@ -103,7 +103,7 @@ def convert_document(
 
     input_file = input_file.resolve()
     output_dir = output_dir.resolve()
-    profile_processor = get_profile_processor(profile)
+    profile_processor = get_parser_processor(profile)
     llm_active = llm_rewrite and not no_llm and profile == "job-guide"
 
     print(f"待转换文件：{input_file}")
