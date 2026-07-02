@@ -8,16 +8,19 @@ from document_parser import (
     ExtractedDocument,
     ExtractionCapability,
     ParseOptions,
+    ParserSelectionSource,
+    RuleDocumentClassifier,
 )
 from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
 from docx_parser import (
     DocxParser,
     DocxProbeLimits,
-    GenericProfileProcessor,
-    JobGuideProcessor,
+    GenericParser,
+    JobGuideParser,
     extract_docx,
+    parser_processors,
     probe_docx,
-    profile_processors,
 )
 from PIL import Image
 
@@ -71,6 +74,41 @@ def test_docx_probe_handles_empty_and_rejects_invalid_inputs(tmp_path: Path) -> 
         probe_docx(empty_source, DocxProbeLimits(max_file_bytes=1))
 
 
+def test_docx_probe_and_extractor_handle_style_without_name(tmp_path: Path) -> None:
+    source = tmp_path / "nameless-style.docx"
+    document = Document()
+    style = document.styles.add_style("ne-codeblock", WD_STYLE_TYPE.PARAGRAPH)
+    style._element.remove(style._element.name)
+    document.add_paragraph("Code example", style=style)
+    document.save(source)
+
+    preflight = probe_docx(source)
+    extracted = extract_docx(source)
+
+    assert "Code example" in preflight.sampled_text
+    assert extracted.blocks[0].text == "Code example"
+
+
+def test_docx_probe_classifies_table_only_job_guide(tmp_path: Path) -> None:
+    source = tmp_path / "table-job-guide.docx"
+    document = Document()
+    document.core_properties.title = "机械安装工程作业指导书"
+    table = document.add_table(rows=4, cols=1)
+    table.cell(0, 0).text = "作业流程"
+    table.cell(1, 0).text = "1. 准备工作"
+    table.cell(2, 0).text = "质量标准与验收标准"
+    table.cell(3, 0).text = "安全提示"
+    document.save(source)
+
+    preflight = probe_docx(source)
+    selection = RuleDocumentClassifier().classify(preflight)
+
+    assert "作业流程" in preflight.sampled_text
+    assert "安全提示" in preflight.sampled_text
+    assert selection.parser_id == "job-guide"
+    assert selection.source is ParserSelectionSource.RULE
+
+
 def test_docx_extractor_preserves_paragraph_table_and_image_order(tmp_path: Path) -> None:
     source = tmp_path / "ordered.docx"
     image_path = tmp_path / "sample.png"
@@ -105,15 +143,15 @@ def test_generic_processor_preserves_content_without_business_sections(tmp_path:
     document.add_paragraph("Discuss the delivery date.")
     document.save(source)
     extracted = extract_docx(source)
-    processor = GenericProfileProcessor()
+    processor = GenericParser()
 
-    processed = processor.process(extracted, ParseOptions(profile="generic"))
+    processed = processor.process(extracted, ParseOptions(parser_id="generic"))
     markdown = processor.render_markdown(
         processor.build_structure("# Meeting notes\n\nDiscuss the delivery date.", "Meeting notes")
     )
 
     assert processed.blocks == extracted.blocks
-    assert processed.source_metadata["profile"] == "generic"
+    assert processed.source_metadata["parser_id"] == "generic"
     assert "Discuss the delivery date." in markdown
     assert "作业流程" not in markdown
     assert "未从原文中识别" not in markdown
@@ -127,7 +165,7 @@ def test_generic_processor_warns_when_optional_parser_capabilities_are_unavailab
         },
     )
 
-    processed = GenericProfileProcessor().process(document, ParseOptions(profile="generic"))
+    processed = GenericParser().process(document, ParseOptions(parser_id="generic"))
 
     assert processed.blocks == document.blocks
     assert processed.warnings[0].startswith("optional extraction capabilities unavailable:")
@@ -142,9 +180,9 @@ def test_job_guide_processor_assigns_sections_without_reordering(tmp_path: Path)
     document.add_paragraph("佩戴防护装备")
     document.save(source)
     extracted = extract_docx(source)
-    processor = JobGuideProcessor()
+    processor = JobGuideParser()
 
-    processed = processor.process(extracted, ParseOptions(profile="job-guide"))
+    processed = processor.process(extracted, ParseOptions(parser_id="job-guide"))
     structure = processor.build_structure("准备工作\n安全提示\n佩戴防护装备", "Guide")
     markdown = processor.render_markdown(structure)
 
@@ -156,10 +194,10 @@ def test_job_guide_processor_assigns_sections_without_reordering(tmp_path: Path)
     assert "## 4. 安全提示" in markdown
 
 
-def test_profile_catalog_contains_generic_and_job_guide() -> None:
-    processors = profile_processors()
+def test_parser_catalog_contains_generic_and_job_guide() -> None:
+    processors = parser_processors()
 
-    assert [processor.capability.profile for processor in processors] == [
+    assert [processor.capability.parser_id for processor in processors] == [
         "generic",
         "job-guide",
     ]
@@ -182,7 +220,7 @@ def test_docx_parser_generic_profile_does_not_use_job_guide_llm(tmp_path: Path) 
             source,
             tmp_path / "output",
             ParseOptions(
-                profile="generic",
+                parser_id="generic",
                 render_pages=False,
                 use_llm=True,
                 create_zip=False,
@@ -192,6 +230,6 @@ def test_docx_parser_generic_profile_does_not_use_job_guide_llm(tmp_path: Path) 
     markdown = result.primary_markdown.read_text(encoding="utf-8")
     assert "Discuss the delivery date." in markdown
     assert "## 1. 作业流程" not in markdown
-    assert result.metadata["profile"] == "generic"
+    assert result.metadata["parser_id"] == "generic"
     assert result.metadata["llm_enabled"] is False
     rewrite_mock.assert_not_called()

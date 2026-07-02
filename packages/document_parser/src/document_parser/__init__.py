@@ -1,4 +1,8 @@
-from document_parser.capabilities import ParserCapability, ProfileCapability, ProfileProcessor
+from document_parser.capabilities import (
+    ExtractorCapability,
+    ParserCapability,
+    ParserProcessor,
+)
 from document_parser.classification import (
     ClassificationEvidence,
     DocumentClassificationService,
@@ -21,9 +25,7 @@ from document_parser.extracted import (
 )
 from document_parser.identifiers import (
     ExtractionCapability,
-    validate_document_type,
     validate_parser_id,
-    validate_profile,
 )
 from document_parser.models import ParseOptions, ParseResult
 from document_parser.quality import (
@@ -34,22 +36,19 @@ from document_parser.quality import (
     QualityMetrics,
 )
 from document_parser.routing import (
-    ClassificationResult,
-    ClassificationSource,
-    OverrideMode,
+    ParserSelection,
+    ParserSelectionSource,
     PipelineError,
     PipelineStage,
     PreflightResult,
     RoutingDecision,
     RoutingRequest,
-    RoutingSnapshot,
-    RoutingSource,
 )
 
 __all__ = [
     "BlockType",
-    "ClassificationResult",
-    "ClassificationSource",
+    "ParserSelection",
+    "ParserSelectionSource",
     "ClassificationEvidence",
     "DocumentClassificationService",
     "DocumentParser",
@@ -62,30 +61,25 @@ __all__ = [
     "LlmClassificationClient",
     "LlmClassifierConfig",
     "LlmDocumentClassifier",
-    "OverrideMode",
     "ParseOptions",
     "ParseResult",
     "ParseQualityChecker",
     "ParseQualityReport",
     "ParserCapability",
+    "ExtractorCapability",
+    "ParserProcessor",
     "PipelineError",
     "PipelineStage",
     "PreflightResult",
-    "ProfileCapability",
-    "ProfileProcessor",
     "QualityCheckerConfig",
     "QualityLevel",
     "QualityMetrics",
     "RoutingDecision",
     "RoutingRequest",
-    "RoutingSnapshot",
-    "RoutingSource",
     "SourceLocation",
     "SourceLocationKind",
     "SourceSpan",
     "RuleClassifierConfig",
     "RuleDocumentClassifier",
-    "validate_document_type",
     "validate_parser_id",
-    "validate_profile",
 ]

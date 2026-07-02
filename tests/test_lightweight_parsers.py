@@ -3,16 +3,15 @@ from pathlib import Path
 import pytest
 from docflow_worker.parsers import (
     DeterministicParserRouter,
+    default_extractor_registry,
     default_parser_registry,
-    default_profile_registry,
 )
 from document_parser import (
     BlockType,
-    ClassificationResult,
-    ClassificationSource,
     ParseOptions,
+    ParserSelection,
+    ParserSelectionSource,
     RoutingRequest,
-    RoutingSource,
 )
 from markdown_parser import MarkdownEncodingError, MarkdownParser, MarkdownProbeLimits
 from text_parser import TextEncodingError, TextParser, TextProbeLimits
@@ -60,10 +59,10 @@ def test_markdown_parse_writes_standard_artifacts(tmp_path: Path) -> None:
     source.write_text("Meeting notes\n", encoding="utf-8-sig")
 
     result = MarkdownParser().parse(
-        source, tmp_path / "output", ParseOptions(profile="generic", create_zip=True)
+        source, tmp_path / "output", ParseOptions(parser_id="generic", create_zip=True)
     )
 
-    assert result.parser_id == "markdown"
+    assert result.extractor_id == "markdown"
     assert result.primary_markdown.read_text(encoding="utf-8").startswith("# notes")
     assert {path.name for path in result.artifacts} == {
         "notes.md",
@@ -133,10 +132,10 @@ def test_text_parse_writes_generic_markdown_and_manifest(tmp_path: Path) -> None
     source.write_text("First\n\nSecond", encoding="utf-8")
 
     result = TextParser().parse(
-        source, tmp_path / "output", ParseOptions(profile="generic", create_zip=False)
+        source, tmp_path / "output", ParseOptions(parser_id="generic", create_zip=False)
     )
 
-    assert result.parser_id == "text"
+    assert result.extractor_id == "text"
     assert result.primary_markdown.read_text(encoding="utf-8") == "# notes\n\nFirst\n\nSecond\n"
     assert {path.name for path in result.artifacts} == {"notes.md", "extracted.json"}
 
@@ -144,19 +143,22 @@ def test_text_parse_writes_generic_markdown_and_manifest(tmp_path: Path) -> None
 def test_lightweight_formats_route_through_generic_without_rewriting_classification(
     tmp_path: Path,
 ) -> None:
-    classification = ClassificationResult(
-        document_type="job_guide",
-        confidence=0.95,
-        source=ClassificationSource.RULE,
-        evidence=("test",),
-        classifier_version="test",
+    router = DeterministicParserRouter(
+        default_extractor_registry(), default_parser_registry()
     )
-    router = DeterministicParserRouter(default_parser_registry(), default_profile_registry())
 
-    for format_name in ("markdown", "txt"):
+    for doc_type, extractor_id in (("md", "markdown"), ("txt", "text")):
         result = router.route(
-            RoutingRequest(format=format_name, classification_result=classification)
+            RoutingRequest(
+                doc_type=doc_type,
+                extractor_id=extractor_id,
+                automatic_selection=ParserSelection(
+                    parser_id="generic",
+                    confidence=1.0,
+                    source=ParserSelectionSource.FALLBACK,
+                    classifier_version="test",
+                ),
+            )
         )
-        assert result.routing_decision.profile == "generic"
-        assert result.routing_decision.source is RoutingSource.FALLBACK
-        assert result.classification_result is classification
+        assert result.routing_decision.parser_id == "generic"
+        assert result.routing_decision.source is ParserSelectionSource.FALLBACK

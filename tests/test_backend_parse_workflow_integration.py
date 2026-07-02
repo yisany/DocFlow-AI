@@ -4,16 +4,23 @@ from api_test_utils import clear_overrides, make_api_client
 from docflow_api.config import Settings
 from docflow_api.db import Document, ParseArtifact, ParseJob
 from docflow_shared import DocumentStatus, JobStatus
-from docflow_worker.parsers import ParserRegistry
+from docflow_worker.parsers import ExtractorRegistry
 from docflow_worker.tasks.parse import process_parse_job
-from document_parser import ParseOptions, ParseResult
+from document_parser import ExtractorCapability, ParseOptions, ParseResult
 
 DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 class StubDocxParser:
-    parser_id = "stub-docx"
+    extractor_id = "stub-docx"
     supported_extensions = frozenset({".docx"})
+    capability = ExtractorCapability(
+        extractor_id="stub-docx",
+        supported_doc_types=frozenset({"docx"}),
+        extraction_capabilities=frozenset(),
+        supported_options=frozenset(),
+        extractor_version="test",
+    )
 
     def supports(self, source_path: Path) -> bool:
         return source_path.suffix.lower() == ".docx"
@@ -27,7 +34,7 @@ class StubDocxParser:
         metadata.write_text('{"status":"ok"}', encoding="utf-8")
         archive.write_bytes(b"zip")
         return ParseResult(
-            parser_id=self.parser_id,
+            extractor_id=self.extractor_id,
             source_path=source_path,
             output_dir=output_dir,
             primary_markdown=markdown,
@@ -38,7 +45,7 @@ class StubDocxParser:
 def test_backend_upload_parse_artifact_download_workflow(tmp_path: Path) -> None:
     client, session_factory, enqueued = make_api_client(tmp_path)
     settings = Settings(storage_root=tmp_path / "storage", max_upload_bytes=1024, _env_file=None)
-    registry = ParserRegistry()
+    registry = ExtractorRegistry()
     registry.register(StubDocxParser())
 
     try:
@@ -99,7 +106,7 @@ def test_backend_upload_parse_artifact_download_workflow(tmp_path: Path) -> None
 def test_backend_parse_failure_is_queryable_and_retryable(tmp_path: Path) -> None:
     client, session_factory, enqueued = make_api_client(tmp_path)
     settings = Settings(storage_root=tmp_path / "storage", max_upload_bytes=1024, _env_file=None)
-    empty_registry = ParserRegistry()
+    empty_registry = ExtractorRegistry()
 
     try:
         upload_response = client.post(
@@ -121,7 +128,7 @@ def test_backend_parse_failure_is_queryable_and_retryable(tmp_path: Path) -> Non
         job_response = client.get(f"/api/parse-jobs/{parse_job_id}")
         assert job_response.status_code == 200
         assert job_response.json()["status"] == "fail"
-        assert job_response.json()["error_message"].startswith("ParserRegistryError")
+        assert job_response.json()["error_message"].startswith("ExtractorRegistryError")
 
         retry_response = client.post(f"/api/parse-jobs/{parse_job_id}/retry")
         assert retry_response.status_code == 200

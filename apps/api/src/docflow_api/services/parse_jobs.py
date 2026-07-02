@@ -2,7 +2,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from docflow_shared import DocumentStatus, JobStatus
-from document_parser import OverrideMode
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -77,49 +76,23 @@ def retry_parse_job(
 def routing_overrides_for_request(
     *,
     original_filename: str,
-    document_type: str | None,
-    profile: str | None,
     parser_id: str | None,
 ) -> dict | None:
-    if parser_id is not None and profile is None:
-        raise ParseJobRoutingError("parser_id requires profile")
-    if parser_id is not None:
-        mode = OverrideMode.PARSER_PROFILE
-    elif profile is not None:
-        mode = OverrideMode.PROFILE
-    elif document_type is not None:
-        mode = OverrideMode.DOCUMENT_TYPE
-    else:
+    if parser_id is None:
         return None
 
-    format_name = format_for_filename(original_filename)
-    expected_parser = {"docx": "docx", "markdown": "markdown", "txt": "text"}[format_name]
-    if parser_id is not None and parser_id != expected_parser:
-        raise ParseJobRoutingError(f"parser {parser_id} is not compatible with {format_name}")
-    if profile is not None and profile not in {"generic", "job-guide"}:
-        raise ParseJobRoutingError(f"unknown profile: {profile}")
-    if profile == "job-guide" and format_name != "docx":
-        raise ParseJobRoutingError("job-guide profile only supports docx")
-    if document_type is not None and document_type not in {"generic", "job_guide"}:
-        raise ParseJobRoutingError(f"unknown document_type: {document_type}")
-    if document_type == "job_guide" and profile == "generic":
-        raise ParseJobRoutingError("generic profile does not support explicit job_guide type")
-    if document_type == "generic" and profile == "job-guide":
-        raise ParseJobRoutingError("job-guide profile does not support generic type")
-
-    return {
-        "override_mode": mode.value,
-        "document_type": document_type,
-        "profile": profile,
-        "parser_id": parser_id,
-        "format": format_name,
-    }
+    doc_type = format_for_filename(original_filename)
+    if parser_id not in {"generic", "job-guide"}:
+        raise ParseJobRoutingError(f"unknown parser: {parser_id}")
+    if parser_id == "job-guide" and doc_type != "docx":
+        raise ParseJobRoutingError(f"parser job-guide is not compatible with {doc_type}")
+    return {"parser_id": parser_id}
 
 
 def format_for_filename(filename: str) -> str:
     extension = Path(filename).suffix.lower()
     try:
-        return {".docx": "docx", ".md": "markdown", ".markdown": "markdown", ".txt": "txt"}[
+        return {".docx": "docx", ".md": "md", ".markdown": "md", ".txt": "txt"}[
             extension
         ]
     except KeyError as exc:

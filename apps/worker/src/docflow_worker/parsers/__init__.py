@@ -1,21 +1,21 @@
 from docflow_worker.parsers.registry import (
+    ExtractorRegistry,
+    ExtractorRegistryError,
     ParserRegistry,
     ParserRegistryError,
-    ProfileRegistry,
-    ProfileRegistryError,
+    default_extractor_registry,
     default_parser_registry,
-    default_profile_registry,
 )
 from docflow_worker.parsers.router import DeterministicParserRouter, RoutingError, RoutingResult
 
 __all__ = [
+    "ExtractorRegistry",
+    "ExtractorRegistryError",
     "ParserRegistry",
     "ParserRegistryError",
-    "ProfileRegistry",
-    "ProfileRegistryError",
     "DeterministicParserRouter",
     "RoutingError",
     "RoutingResult",
+    "default_extractor_registry",
     "default_parser_registry",
-    "default_profile_registry",
 ]

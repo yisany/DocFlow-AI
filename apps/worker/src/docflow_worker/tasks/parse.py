@@ -11,7 +11,6 @@ from docflow_storage import LocalFileStorage
 from document_parser import (
     DocumentClassificationService,
     LlmDocumentClassifier,
-    OverrideMode,
     ParseOptions,
     ParseQualityChecker,
     ParseResult,
@@ -28,10 +27,10 @@ from sqlalchemy.orm import Session, selectinload, sessionmaker
 from docflow_worker.celery_app import celery_app
 from docflow_worker.parsers import (
     DeterministicParserRouter,
+    ExtractorRegistry,
     ParserRegistry,
-    ProfileRegistry,
+    default_extractor_registry,
     default_parser_registry,
-    default_profile_registry,
 )
 
 SessionFactory = sessionmaker[Session] | Callable[[], Session]
@@ -48,15 +47,15 @@ def process_parse_job(
     *,
     session_factory: SessionFactory | None = None,
     settings: Settings | None = None,
-    registry: ParserRegistry | None = None,
-    profile_registry: ProfileRegistry | None = None,
+    registry: ExtractorRegistry | None = None,
+    parser_registry: ParserRegistry | None = None,
     classification_service: DocumentClassificationService | None = None,
     options: ParseOptions | None = None,
     quality_checker: ParseQualityChecker | None = None,
 ) -> ParseJob:
     settings = settings or get_settings()
-    registry = registry or default_parser_registry()
-    profile_registry = profile_registry or default_profile_registry()
+    registry = registry or default_extractor_registry()
+    parser_registry = parser_registry or default_parser_registry()
     classification_service = classification_service or DocumentClassificationService(
         RuleDocumentClassifier(), LlmDocumentClassifier(None)
     )
@@ -84,51 +83,40 @@ def process_parse_job(
             output_key = f"parse_jobs/{job.id}/outputs"
             output_dir = storage.resolve_path(output_key)
             output_dir.mkdir(parents=True, exist_ok=True)
-            initial_parser = registry.get_for_path(source_path)
+            initial_extractor = registry.get_for_path(source_path)
             stage = PipelineStage.PREFLIGHT_FAILED
             if (
                 job.routing_snapshot is None
-                and hasattr(initial_parser, "probe")
-                and hasattr(initial_parser, "capability")
+                and hasattr(initial_extractor, "probe")
+                and hasattr(initial_extractor, "capability")
             ):
                 job.routing_snapshot = create_routing_snapshot(
                     job,
                     source_path,
                     registry,
-                    profile_registry,
+                    parser_registry,
                     classification_service,
                 )
                 session.commit()
             parser_id = (
-                job.routing_snapshot["routing_decision"]["parser_id"]
-                if job.routing_snapshot
-                else None
+                job.routing_snapshot["parser"]["parser_id"] if job.routing_snapshot else None
             )
-            profile = (
-                job.routing_snapshot["routing_decision"]["profile"]
-                if job.routing_snapshot
-                else None
-            )
-            parser = (
-                registry.get_for_path(source_path, parser_id=parser_id)
-                if parser_id is not None
-                else initial_parser
-            )
+            extractor = initial_extractor
             parse_options = options or ParseOptions(
                 title=job.document_version.document.title,
                 use_llm=load_llm_enabled(),
-                profile=profile,
+                parser_id=parser_id,
             )
             quality_artifact: Path | None = None
-            if hasattr(parser, "extract") and profile is not None:
+            if hasattr(extractor, "extract") and parser_id is not None:
                 stage = PipelineStage.PARSER_FAILED
-                extracted = parser.extract(source_path)
+                extracted = extractor.extract(source_path)
                 stage = PipelineStage.PROCESSOR_FAILED
-                processed = profile_registry.get(profile).process(extracted, parse_options)
+                processed = parser_registry.get(parser_id).process(extracted, parse_options)
                 stage = PipelineStage.QUALITY_CHECK_FAILED
                 report = quality_checker.check(
                     processed,
-                    profile=profile,
+                    profile=parser_id,
                     source_document=extracted,
                 )
                 job.quality_report = report.to_dict()
@@ -154,7 +142,7 @@ def process_parse_job(
                 quality_artifact = output_dir / "parse_quality.json"
 
             stage = PipelineStage.PARSER_FAILED
-            result = parser.parse(
+            result = extractor.parse(
                 source_path,
                 output_dir,
                 parse_options,
@@ -314,55 +302,52 @@ class ParseJobWorkerError(RuntimeError):
 def create_routing_snapshot(
     job: ParseJob,
     source_path: Path,
+    extractor_registry: ExtractorRegistry,
     parser_registry: ParserRegistry,
-    profile_registry: ProfileRegistry,
     classification_service: DocumentClassificationService,
 ) -> dict[str, object]:
-    parser = parser_registry.get_for_path(source_path)
-    if not hasattr(parser, "probe") or not hasattr(parser, "capability"):
-        raise ParseJobWorkerError("registered parser does not support v0.4 routing contracts")
-    preflight = parser.probe(source_path)
-    classification = classification_service.classify(preflight)
+    extractor = extractor_registry.get_for_path(source_path)
+    if not hasattr(extractor, "probe") or not hasattr(extractor, "capability"):
+        raise ParseJobWorkerError("registered extractor does not support routing contracts")
+    preflight = extractor.probe(source_path)
+    selection = classification_service.classify(preflight)
     overrides = job.routing_overrides or {}
     request = RoutingRequest(
-        format=parser.format,
-        classification_result=classification,
-        override_mode=OverrideMode(overrides.get("override_mode", "none")),
-        document_type=overrides.get("document_type"),
-        profile=overrides.get("profile"),
+        doc_type=extractor_registry.doc_type_for_path(source_path),
+        extractor_id=extractor.extractor_id,
+        automatic_selection=selection,
         parser_id=overrides.get("parser_id"),
     )
-    result = DeterministicParserRouter(parser_registry, profile_registry).route(request)
+    result = DeterministicParserRouter(extractor_registry, parser_registry).route(request)
     decision = result.routing_decision
+    extractor_capability = extractor_registry.get_capability(decision.extractor_id)
     parser_capability = parser_registry.get_capability(decision.parser_id)
-    profile_capability = profile_registry.get_capability(decision.profile)
     rule_classifier = classification_service.rule_classifier
     llm_classifier = classification_service.llm_classifier
     return {
-        "schema_version": "1",
-        "format": parser.format,
-        "classification_result": {
-            "document_type": result.classification_result.document_type,
-            "confidence": result.classification_result.confidence,
-            "source": result.classification_result.source.value,
-            "evidence": list(result.classification_result.evidence),
-            "classifier_version": result.classification_result.classifier_version,
+        "schema_version": "2",
+        "doc_type": decision.doc_type,
+        "extractor": {
+            "extractor_id": decision.extractor_id,
+            "version": extractor_capability.extractor_version,
         },
-        "routing_decision": {
+        "parser": {
             "parser_id": decision.parser_id,
-            "profile": decision.profile,
             "source": decision.source.value,
+            "confidence": decision.confidence,
+            "evidence": list(decision.evidence),
+            "classifier_version": result.selection.classifier_version,
+            "version": parser_capability.parser_version,
+        },
+        "routing": {
             "reason": decision.reason,
-            "override_mode": decision.override_mode.value,
             "validated_by": list(decision.validated_by),
             "router_version": decision.router_version,
         },
-        "selected_parser_version": parser_capability.parser_version,
-        "selected_processor_version": profile_capability.processor_version,
+        "extractor_registry_version": extractor_registry.version,
         "parser_registry_version": parser_registry.version,
-        "profile_registry_version": profile_registry.version,
-        "capability_schema_version": "1",
-        "classifier_version": result.classification_result.classifier_version,
+        "capability_schema_version": "2",
+        "classifier_version": result.selection.classifier_version,
         "classification_rule_version": rule_classifier.config.rule_version,
         "llm_adapter_version": (
             llm_classifier.config.adapter_version

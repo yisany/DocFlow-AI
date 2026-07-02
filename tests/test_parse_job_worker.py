@@ -27,7 +27,7 @@ class FakeParser:
         manifest = output_dir / "manifest.json"
         manifest.write_text("{}", encoding="utf-8")
         return ParseResult(
-            parser_id=self.parser_id,
+            extractor_id=self.parser_id,
             source_path=source_path,
             output_dir=output_dir,
             primary_markdown=markdown,
@@ -59,6 +59,7 @@ def test_process_parse_job_marks_job_parsed_and_registers_artifacts(tmp_path: Pa
         session_factory=session_factory,
         settings=settings,
         registry=FakeRegistry(parser),
+        options=ParseOptions(use_llm=False),
     )
 
     assert parser.last_options is not None

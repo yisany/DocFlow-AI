@@ -1,138 +1,108 @@
-from dataclasses import fields
 from pathlib import Path
 
-from document_parser import (
-    DocumentParser,
-    ParseOptions,
-    ParserCapability,
-    ProfileCapability,
-    ProfileProcessor,
-)
-from docx_parser import DocxParser, profile_processors
+from document_parser import DocumentParser, ExtractorCapability, ParserCapability, ParserProcessor
+from docx_parser import DocxParser, parser_processors
 from markdown_parser import MarkdownParser
 from text_parser import TextParser
+
+
+class ExtractorRegistryError(ValueError):
+    pass
 
 
 class ParserRegistryError(ValueError):
     pass
 
 
-class ProfileRegistryError(ValueError):
-    pass
+class ExtractorRegistry:
+    def __init__(self, *, version: str = "2") -> None:
+        self.version = version
+        self._extractors: dict[str, DocumentParser] = {}
+        self._capabilities: dict[str, ExtractorCapability] = {}
+        self._ids_by_extension: dict[str, str] = {}
+        self._ids_by_doc_type: dict[str, str] = {}
+
+    def register(self, extractor: DocumentParser) -> None:
+        capability = extractor.capability
+        if extractor.extractor_id != capability.extractor_id:
+            raise ExtractorRegistryError("extractor_id does not match capability")
+        if extractor.extractor_id in self._extractors:
+            raise ExtractorRegistryError(f"extractor already registered: {extractor.extractor_id}")
+        self._extractors[extractor.extractor_id] = extractor
+        self._capabilities[extractor.extractor_id] = capability
+        for doc_type in capability.supported_doc_types:
+            self._ids_by_doc_type[doc_type] = extractor.extractor_id
+        for extension in extractor.supported_extensions:
+            self._ids_by_extension[normalize_extension(extension)] = extractor.extractor_id
+
+    def get_for_path(self, source_path: Path) -> DocumentParser:
+        extractor_id = self._ids_by_extension.get(normalize_extension(source_path.suffix))
+        if extractor_id is None:
+            raise ExtractorRegistryError(
+                f"unsupported document extension: {source_path.suffix.lower() or '<none>'}"
+            )
+        return self._extractors[extractor_id]
+
+    def get(self, extractor_id: str) -> DocumentParser:
+        try:
+            return self._extractors[extractor_id]
+        except KeyError as exc:
+            raise ExtractorRegistryError(f"unknown extractor_id: {extractor_id}") from exc
+
+    def get_capability(self, extractor_id: str) -> ExtractorCapability:
+        try:
+            return self._capabilities[extractor_id]
+        except KeyError as exc:
+            raise ExtractorRegistryError(f"unknown extractor_id: {extractor_id}") from exc
+
+    def doc_type_for_path(self, source_path: Path) -> str:
+        return next(iter(self.get_for_path(source_path).capability.supported_doc_types))
+
+    def registered_extensions(self) -> tuple[str, ...]:
+        return tuple(sorted(self._ids_by_extension))
 
 
 class ParserRegistry:
-    def __init__(self, *, version: str = "1") -> None:
+    def __init__(self, *, version: str = "2") -> None:
         self.version = version
-        self._parsers_by_id: dict[str, DocumentParser] = {}
-        self._capabilities_by_id: dict[str, ParserCapability] = {}
-        self._parser_ids_by_extension: dict[str, list[str]] = {}
-        self._parser_ids_by_format: dict[str, list[str]] = {}
+        self._processors: dict[str, ParserProcessor] = {}
 
-    def register(
-        self,
-        parser: DocumentParser,
-        capability: ParserCapability | None = None,
-    ) -> None:
-        capability = capability or _infer_legacy_capability(parser)
-        if parser.parser_id != capability.parser_id:
-            raise ParserRegistryError("parser_id does not match capability")
-        if parser.parser_id in self._parsers_by_id:
-            raise ParserRegistryError(f"parser already registered: {parser.parser_id}")
+    def register(self, processor: ParserProcessor) -> None:
+        parser_id = processor.capability.parser_id
+        if parser_id in self._processors:
+            raise ParserRegistryError(f"parser already registered: {parser_id}")
+        self._processors[parser_id] = processor
 
-        format_name = getattr(parser, "format", None)
-        if format_name is None and len(capability.supported_formats) == 1:
-            format_name = next(iter(capability.supported_formats))
-        if format_name not in capability.supported_formats:
-            raise ParserRegistryError("parser format does not match supported formats")
-
-        self._parsers_by_id[parser.parser_id] = parser
-        self._capabilities_by_id[parser.parser_id] = capability
-        self._parser_ids_by_format.setdefault(format_name, []).append(parser.parser_id)
-        for extension in parser.supported_extensions:
-            normalized = normalize_extension(extension)
-            self._parser_ids_by_extension.setdefault(normalized, []).append(parser.parser_id)
-
-    def get_for_path(self, source_path: Path, parser_id: str | None = None) -> DocumentParser:
-        candidates = self.candidates_for_path(source_path)
-        if parser_id is not None:
-            candidates = tuple(item for item in candidates if item.parser_id == parser_id)
-        if not candidates:
-            extension = normalize_extension(source_path.suffix)
-            raise ParserRegistryError(f"unsupported document extension: {extension or '<none>'}")
-        return candidates[0]
-
-    def candidates_for_path(self, source_path: Path) -> tuple[DocumentParser, ...]:
-        extension = normalize_extension(source_path.suffix)
-        parser_ids = self._parser_ids_by_extension.get(extension, ())
-        return tuple(self._parsers_by_id[parser_id] for parser_id in parser_ids)
-
-    def capabilities_for_format(self, format: str) -> tuple[ParserCapability, ...]:
-        parser_ids = self._parser_ids_by_format.get(format, ())
-        if not parser_ids and format.startswith("."):
-            parser_ids = self._parser_ids_by_extension.get(normalize_extension(format), ())
-        return tuple(self._capabilities_by_id[parser_id] for parser_id in parser_ids)
-
-    def get_capability(self, parser_id: str) -> ParserCapability:
+    def get(self, parser_id: str) -> ParserProcessor:
         try:
-            return self._capabilities_by_id[parser_id]
+            return self._processors[parser_id]
         except KeyError as exc:
             raise ParserRegistryError(f"unknown parser_id: {parser_id}") from exc
 
-    def registered_extensions(self) -> tuple[str, ...]:
-        return tuple(sorted(self._parser_ids_by_extension))
+    def get_capability(self, parser_id: str) -> ParserCapability:
+        return self.get(parser_id).capability
 
-
-class ProfileRegistry:
-    def __init__(self, *, version: str = "1") -> None:
-        self.version = version
-        self._processors: dict[str, ProfileProcessor] = {}
-
-    def register(self, processor: ProfileProcessor) -> None:
-        capability = processor.capability
-        if capability.profile in self._processors:
-            raise ProfileRegistryError(f"profile already registered: {capability.profile}")
-        self._processors[capability.profile] = processor
-
-    def get(self, profile: str) -> ProfileProcessor:
-        try:
-            return self._processors[profile]
-        except KeyError as exc:
-            raise ProfileRegistryError(f"unknown profile: {profile}") from exc
-
-    def get_capability(self, profile: str) -> ProfileCapability:
-        return self.get(profile).capability
-
-    def compatible_profiles(
-        self,
-        parser: ParserCapability,
-        format: str,
-        document_type: str | None = None,
-    ) -> tuple[ProfileCapability, ...]:
-        capabilities = (processor.capability for processor in self._processors.values())
+    def compatible_parsers(
+        self, extractor: ExtractorCapability, doc_type: str
+    ) -> tuple[ParserCapability, ...]:
         return tuple(
-            capability
-            for capability in capabilities
-            if capability.is_compatible_with(parser, format)
-            and (
-                document_type is None
-                or document_type in capability.supported_document_types
-                or capability.is_fallback
-            )
+            processor.capability
+            for processor in self._processors.values()
+            if processor.capability.is_compatible_with(extractor, doc_type)
         )
 
 
-def default_parser_registry() -> ParserRegistry:
-    registry = ParserRegistry()
+def default_extractor_registry() -> ExtractorRegistry:
+    registry = ExtractorRegistry()
     registry.register(DocxParser())
     registry.register(MarkdownParser())
     registry.register(TextParser())
     return registry
 
 
-def default_profile_registry() -> ProfileRegistry:
-    registry = ProfileRegistry()
-    for processor in profile_processors():
+def default_parser_registry() -> ParserRegistry:
+    registry = ParserRegistry()
+    for processor in parser_processors():
         registry.register(processor)
     return registry
 
@@ -142,18 +112,3 @@ def normalize_extension(extension: str) -> str:
     if not extension:
         return ""
     return extension if extension.startswith(".") else f".{extension}"
-
-
-def _infer_legacy_capability(parser: DocumentParser) -> ParserCapability:
-    capability = getattr(parser, "capability", None)
-    if isinstance(capability, ParserCapability):
-        return capability
-    return ParserCapability(
-        parser_id=parser.parser_id,
-        supported_formats=frozenset(
-            normalize_extension(item).removeprefix(".") for item in parser.supported_extensions
-        ),
-        extraction_capabilities=frozenset(),
-        supported_options=frozenset(field.name for field in fields(ParseOptions)),
-        parser_version="legacy",
-    )

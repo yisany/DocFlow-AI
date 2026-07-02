@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ErrorBody(BaseModel):
@@ -70,8 +70,8 @@ class ParseJobResponse(BaseModel):
 
 
 class ParseJobCreateRequest(BaseModel):
-    document_type: str | None = None
-    profile: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
     parser_id: str | None = None
 
 
